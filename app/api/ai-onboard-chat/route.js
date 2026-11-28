@@ -270,6 +270,14 @@ function extractEntitiesHeuristically(text, currentData = {}) {
     }
   }
 
+  // 7. Email extraction
+  if (!extracted.email) {
+    const emailMatch = input.match(/\b([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b/);
+    if (emailMatch && emailMatch[1]) {
+      extracted.email = emailMatch[1].trim().toLowerCase();
+    }
+  }
+
   return extracted;
 }
 
@@ -283,13 +291,14 @@ async function callGeminiExtractor(messages, currentData, userLang) {
   try {
     const prompt = `You are the Carpenterwala Pro Onboarding Voice Assistant for Indian technicians (carpenters, painters, plumbers, electricians).
 Carpenterwala provides 0% commission direct customer calls in India (primarily Bengaluru).
-Your goal: Conversationally extract these 6 details from the technician:
+Your goal: Conversationally extract these 7 details from the technician:
 1. full_name (e.g. "Ramesh Kumar")
-2. trade (MUST be one of: "carpentry", "painting", "plumbing", "electrical")
-3. city (default "Bangalore" if in India)
-4. locality (e.g. "Whitefield", "Koramangala", "HSR Layout")
-5. phone_number (10-digit Indian mobile number)
-6. experience_years (integer number of years, e.g. 5)
+2. email (valid email address for website login, e.g. "ramesh@example.com")
+3. trade (MUST be one of: "carpentry", "painting", "plumbing", "electrical")
+4. city (default "Bangalore" if in India)
+5. locality (e.g. "Whitefield", "Koramangala", "HSR Layout")
+6. phone_number (10-digit Indian mobile number)
+7. experience_years (integer number of years, e.g. 5)
 
 Current known data: ${JSON.stringify(currentData)}
 User preferred language: ${userLang === 'hi' ? 'Hindi / Hinglish' : 'English / Indian English'}
@@ -301,13 +310,14 @@ Output STRICT JSON only:
 {
   "extracted": {
     "full_name": string or null,
+    "email": string or null,
     "trade": "carpentry" | "painting" | "plumbing" | "electrical" | null,
     "city": string or null,
     "locality": string or null,
     "phone_number": string (10 digits) or null,
     "experience_years": number or null
   },
-  "reply": string (Friendly, short, conversational response in ${userLang === 'hi' ? 'Hindi or Hinglish' : 'English'}. If all required details [full_name, trade, locality, phone_number] are present, celebrate that their link is ready! If any are missing, warmly ask for the missing ones in 1 short sentence).
+  "reply": string (Friendly, short, conversational response in ${userLang === 'hi' ? 'Hindi or Hinglish' : 'English'}. If all required details [full_name, email, trade, locality, phone_number] are present, celebrate that their link is ready! If any are missing, warmly ask for the missing ones in 1 short sentence).
 }`;
 
     const res = await fetch(
@@ -379,6 +389,12 @@ function buildConversationalReply(extracted, missing, lang) {
       : `Thanks ${name}! Which locality or city do you work in? (e.g. Whitefield, Koramangala, Bangalore)`;
   }
 
+  if (missing.includes('email')) {
+    return isHindi
+      ? `धन्यवाद ${name}! कृपया अपना ईमेल पता (Email ID) बताएं, जिससे आप कारपेंटरवाला वेबसाइट पर लॉगिन कर सकें।`
+      : `Thanks ${name}! Please share your email address so you can securely log in to Carpenterwala.`;
+  }
+
   if (missing.includes('full_name')) {
     return isHindi
       ? `नमस्ते! कृपया अपना शुभ नाम बताएं।`
@@ -386,8 +402,8 @@ function buildConversationalReply(extracted, missing, lang) {
   }
 
   return isHindi
-    ? `कृपया अपना नाम, काम, इलाका और 10 अंकों का मोबाइल नंबर बोलकर या लिखकर बताएं।`
-    : `Please speak or type your name, trade, locality, and 10-digit mobile number.`;
+    ? `कृपया अपना नाम, ईमेल, काम, इलाका और 10 अंकों का मोबाइल नंबर बोलकर या लिखकर बताएं।`
+    : `Please speak or type your name, email, trade, locality, and 10-digit mobile number.`;
 }
 
 export async function POST(request) {
@@ -478,10 +494,13 @@ export async function POST(request) {
       mergedData.experience_years = !Number.isNaN(parsedExp) ? parsedExp : 1;
     }
 
-    // Check missing mandatory fields: full_name, trade, locality, phone_number
+    // Check missing mandatory fields: full_name, email, trade, locality, phone_number
     const missing = [];
     if (!mergedData.full_name || String(mergedData.full_name).trim().length < 2) {
       missing.push('full_name');
+    }
+    if (!mergedData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(mergedData.email).trim())) {
+      missing.push('email');
     }
     if (!mergedData.trade) {
       missing.push('trade');

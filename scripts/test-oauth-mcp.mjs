@@ -112,7 +112,7 @@ async function runTests() {
 
   // Test 5: Tool Count and Schema Registry
   console.log('\n5. Tool Registry Integrity:');
-  assert(MCP_TOOLS.length === 13, 'MCP_TOOLS registry contains exactly 13 tools', `Actual: ${MCP_TOOLS.length}`);
+  assert(MCP_TOOLS.length === 22, 'MCP_TOOLS registry contains exactly 22 tools', `Actual: ${MCP_TOOLS.length}`);
 
   const toolNames = MCP_TOOLS.map(t => t.name);
   const expectedTools = [
@@ -123,8 +123,17 @@ async function runTests() {
     'calculate_service_estimate',
     'request_service_callback',
     'get_my_warranties',
+    'get_warranty_upload_ticket',
+    'register_warranty',
+    'update_warranty',
+    'delete_warranty',
     'get_my_bookings',
     'book_service_job',
+    'cancel_service_booking',
+    'reschedule_service_booking',
+    'get_professional_contact_channel',
+    'get_payment_and_invoice_policy',
+    'submit_pro_review',
     'get_my_assigned_jobs',
     'update_job_status',
     'get_my_pro_dashboard',

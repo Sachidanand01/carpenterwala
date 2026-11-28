@@ -43,13 +43,13 @@
 
 ---
 
-## 3. Registered Remote MCP Tools (16 Tools)
+## 3. Registered Remote MCP Tools (22 Tools)
 
-### A. Public Marketplace & Onboarding Tools (6 Tools — No Auth Required)
+### A. Public Marketplace & Onboarding Tools (7 Tools — No Auth Required)
 
 #### Tool 1: `start_carpenterwala_onboarding`
-- **Description:** Onboards technicians (carpenters, painters, plumbers, electricians) across India with 0% platform commission. Returns a Dual-Handoff response with an Android mobile magic link (`/v/[token]`) and a QR code for desktop camera scanning.
-- **Inputs:** `phone_number` *(required)*, `full_name`, `trade`, `city`, `locality`, `pincode`, `experience_years`, `email`.
+- **Description:** Onboards technicians (carpenters, painters, plumbers, electricians) across India with 0% platform commission. Returns a Dual-Handoff response with an Android mobile magic link (`/v/[token]`), a QR code for desktop camera scanning, and instant login instructions for `carpenterwala.com/pro/login` via Email OTP.
+- **Inputs:** `phone_number` *(required)*, `email` *(required for website login and OTP verification)*, `full_name` *(required)*, `trade` *(required)*, `city` *(required)*, `locality` *(required)*, `pincode` *(optional)*, `experience_years` *(optional)*.
 
 #### Tool 2: `check_onboarding_status`
 - **Description:** Checks the verification status of an onboarding session (`PENDING_UPLOAD`, `VERIFIED`, `EXPIRED`), returning pre-filled details and public profile links.
@@ -73,68 +73,86 @@
 - **Description:** Requests a callback from a verified service professional for homeowners in Bangalore without paying middleman commissions.
 - **Inputs:** `customerName`, `customerPhone`, `trade`, `locality`, `description`.
 
+#### Tool 7: `get_payment_and_invoice_policy`
+- **Description:** Explains Carpenterwala's 0% platform commission model, peer-to-peer settlement (direct Cash or UPI to the technician upon 100% satisfactory job completion), and clarifies that Carpenterwala does not process payments, escrow funds, or issue corporate labor tax invoices.
+- **Inputs:** `bookingId` *(optional)*, `trade` *(optional)*.
+
 ---
 
-### B. Authenticated Customer Tools (6 Tools — Scope: `customer`)
+### B. Authenticated Customer Tools (11 Tools — Scope: `customer`)
 
-#### Tool 7: `get_my_warranties`
+#### Tool 8: `get_my_warranties`
 - **Description:** Retrieves the authenticated homeowner's registered appliance warranties, purchase dates, coverage durations, expiry dates, and digital invoice links.
 - **Inputs:** None *(authenticated via Bearer OAuth access token)*.
 
-#### Tool 8: `get_warranty_upload_ticket`
+#### Tool 9: `get_warranty_upload_ticket`
 - **Description:** Generates a secure pre-signed direct upload ticket for attaching a receipt, bill, or warranty card scan to the customer's digital warranty locker without passing heavy Base64 data through LLM contexts.
 - **Inputs:**
   - `documentType`: `receipt_copy`, `invoice_copy`, `warranty_card_copy` *(defaults to `receipt_copy`)*.
   - `fileType`: `image/jpeg`, `image/png`, `image/webp`, `application/pdf` *(required)*.
 
-#### Tool 9: `register_warranty`
+#### Tool 10: `register_warranty`
 - **Description:** Registers a new appliance warranty in the customer's Carpenterwala digital vault with extracted bill details and storage path, automatically calculating expiration dates and days remaining.
 - **Inputs:**
-  - `category` *(required)*: Appliance or fixture category (e.g., "Carpentry & Furniture", "Air Conditioner", "Water Purifier").
-  - `applianceName` *(required)*: Brand and model name (e.g., "Godrej Nav-Tal Lock", "Daikin 1.5T Inverter AC").
+  - `category` *(required)*: Appliance or fixture category.
+  - `applianceName` *(required)*: Brand and model name.
   - `purchaseDate` *(required)*: Purchase date in `YYYY-MM-DD` format.
-  - `warrantyDurationMonths` *(required)*: Warranty duration in months (e.g. 12, 24, 60).
+  - `warrantyDurationMonths` *(required)*: Warranty duration in months.
   - `warrantyStartDate` *(optional)*: Defaults to purchaseDate.
   - `receiptStoragePath` *(optional)*: Storage path from `get_warranty_upload_ticket`.
   - `invoiceStoragePath` *(optional)*: Optional invoice storage path.
   - `warrantyCardStoragePath` *(optional)*: Optional warranty card scan path.
   - `notes` *(optional)*: Serial numbers, retailer name, or special terms.
 
-#### Tool 10: `get_my_bookings`
+#### Tool 11: `update_warranty`
+- **Description:** Updates or corrects appliance warranty information (e.g. correcting OCR scan errors, updating appliance names, purchase dates, warranty duration, or notes) in the customer's digital warranty locker.
+- **Inputs:** `warrantyId` *(required)*, `applianceName`, `category`, `purchaseDate`, `warrantyStartDate`, `warrantyDurationMonths`, `receiptStoragePath`, `invoiceStoragePath`, `warrantyCardStoragePath`, `notes`.
+
+#### Tool 12: `delete_warranty`
+- **Description:** Permanently removes an obsolete, duplicate, or expired appliance warranty record from the customer's digital warranty vault.
+- **Inputs:** `warrantyId` *(required)*.
+
+#### Tool 13: `get_my_bookings`
 - **Description:** Retrieves the authenticated homeowner's active and historical repair service requests and bookings with assigned technician details.
 - **Inputs:** `status` *(optional: `all`, `pending`, `assigned`, `completed`)*.
 
-#### Tool 11: `book_service_job`
+#### Tool 14: `book_service_job`
 - **Description:** Directly books a verified technician for home repairs (carpentry, painting, plumbing, electrical) with zero platform commission.
 - **Inputs:** `trade` *(required)*, `locality` *(required)*, `taskDescription` *(required)*, `preferredTime` *(optional)*.
 
-#### Tool 12: `submit_pro_review`
+#### Tool 15: `cancel_service_booking`
+- **Description:** Cancels an active home repair booking in the system and returns the assigned service professional's direct contact number with instructions to call them directly so the on-site technician is informed immediately.
+- **Inputs:** `bookingId` *(required)*, `reason` *(optional)*.
+
+#### Tool 16: `reschedule_service_booking`
+- **Description:** Requests a new preferred date/time for an active home service booking and provides the assigned professional's direct phone number so the homeowner can call to align schedules directly without disrupting on-site work.
+- **Inputs:** `bookingId` *(required)*, `preferredTime` *(required)*, `notes` *(optional)*.
+
+#### Tool 17: `get_professional_contact_channel`
+- **Description:** Retrieves the direct phone number of the assigned professional for an active booking. Enforces Carpenterwala's Phone-First policy: in-app text messaging is disabled because technicians work on active job sites with power tools and cannot safely check screens or be distracted while on duty.
+- **Inputs:** `bookingId` *(required)*.
+
+#### Tool 18: `submit_pro_review`
 - **Description:** Submits a verified customer star rating (1-5) and feedback for a service professional after a completed job, publishing it directly to their public profile with a "Verified Hiring" trust badge and recalculating their aggregate rating.
-- **Inputs:**
-  - `rating` *(required)*: Star rating from 1 to 5.
-  - `reviewText` *(required)*: Detailed feedback on the quality of work and punctuality.
-  - `bookingId` *(optional)*: Booking/lead ID (automatically resolves technician and marks booking as completed).
-  - `proId` *(optional)*: Technician's profile ID.
-  - `proCode` *(optional)*: Technician's unique identifier (e.g. `CARP001`).
-  - `authorName` *(optional)*: Display name (defaults to authenticated customer name or masked phone).
+- **Inputs:** `rating` *(required)*, `reviewText` *(required)*, `bookingId` *(optional)*, `proId` *(optional)*, `proCode` *(optional)*, `authorName` *(optional)*.
 
 ---
 
 ### C. Authenticated Service Professional Tools (4 Tools — Scope: `pro`)
 
-#### Tool 13: `get_my_assigned_jobs`
+#### Tool 19: `get_my_assigned_jobs`
 - **Description:** Retrieves assigned customer repair leads, active work orders, customer contact details, and scheduled tasks for the logged-in professional.
 - **Inputs:** `status` *(optional: `all`, `pending`, `contacted`, `completed`)*.
 
-#### Tool 14: `update_job_status`
+#### Tool 20: `update_job_status`
 - **Description:** Updates the lifecycle state of an assigned job (`contacted`, `in-progress`, `completed`, `cancelled`) with optional completion notes.
 - **Inputs:** `jobId` *(required)*, `status` *(required)*, `notes` *(optional)*.
 
-#### Tool 15: `get_my_pro_dashboard`
+#### Tool 21: `get_my_pro_dashboard`
 - **Description:** Retrieves the logged-in technician's performance dashboard, verified badge status, public profile URL, average customer rating, total leads received, and commission tier (0%).
 - **Inputs:** None *(authenticated via Bearer OAuth access token)*.
 
-#### Tool 16: `set_my_availability`
+#### Tool 22: `set_my_availability`
 - **Description:** Toggles the technician's availability status to start or pause receiving new customer dispatch leads in their service cluster.
 - **Inputs:** `accepting_leads` *(boolean, required)*.
 

@@ -28,6 +28,11 @@ export async function GET(request) {
     'book_service_job',
     'get_warranty_upload_ticket',
     'register_warranty',
+    'update_warranty',
+    'delete_warranty',
+    'cancel_service_booking',
+    'reschedule_service_booking',
+    'get_professional_contact_channel',
     'submit_pro_review'
   ]);
   const PRO_TOOLS = new Set(['get_my_assigned_jobs', 'update_job_status', 'get_my_pro_dashboard', 'set_my_availability']);
@@ -41,7 +46,9 @@ export async function GET(request) {
       'get_my_warranties',
       'get_my_bookings',
       'get_my_assigned_jobs',
-      'get_my_pro_dashboard'
+      'get_my_pro_dashboard',
+      'get_payment_and_invoice_policy',
+      'get_professional_contact_channel'
     ].includes(tool.name);
 
     let securityRequirement = [];

@@ -181,6 +181,7 @@ async function run() {
       {
         full_name: 'Suresh E2E Test',
         phone_number: '9999000102',
+        email: 'suresh.e2e@example.com',
         trade: 'plumbing',
         city: 'Mumbai',
         locality: 'Andheri West',
@@ -191,6 +192,7 @@ async function run() {
       {
         full_name: 'Mahesh E2E Test',
         phone_number: '9999000103',
+        email: 'mahesh.e2e@example.com',
         trade: 'electrical',
         city: 'Delhi',
         locality: 'Lajpat Nagar',

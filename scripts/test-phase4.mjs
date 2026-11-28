@@ -28,12 +28,12 @@ async function runTest() {
     throw new Error('Failed to extract name, trade, or locality in Turn 1');
   }
 
-  // Test Turn 2: Handyman provides mobile number and experience
+  // Test Turn 2: Handyman provides mobile number, email, and experience
   const turn2Req = new Request('http://localhost:3000/api/ai-onboard-chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', host: 'localhost:3000' },
     body: JSON.stringify({
-      message: 'Mera mobile number 9876543210 hai aur mujhe 8 saal ka experience hai',
+      message: 'Mera mobile number 9876543210 hai, email ramesh.kumar@example.com hai aur mujhe 8 saal ka experience hai',
       messages: [
         { role: 'user', content: 'Mera naam Ramesh Kumar hai, main Whitefield Bangalore me carpenter hoon' },
         { role: 'assistant', content: data1.reply }
