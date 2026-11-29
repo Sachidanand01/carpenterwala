@@ -23,7 +23,9 @@
 
 | Configuration Field | Specification Value |
 |---|---|
-| **Protocol Specification** | Model Context Protocol (`2024-11-05` / Streamable HTTP standard) |
+| **Protocol Specification** | Model Context Protocol (Dual-Era `2024-11-05` through `2026-07-28` / Streamable HTTP & SSE) |
+| **Server Version** | `v1.1.0` |
+| **Server Capabilities** | Tools (22), Resources (4), Prompts (3), Logging, Session Affinity (`Mcp-Session-Id`) |
 | **Remote MCP Endpoint (JSON-RPC / SSE)** | `https://carpenterwala.com/api/mcp` |
 | **Supported Transports** | HTTP POST (Streamable HTTP / JSON-RPC 2.0) and Server-Sent Events (SSE) via `Accept: text/event-stream` |
 | **OpenAPI 3.1 Specification URL** | `https://carpenterwala.com/api/mcp/openapi.json` |
@@ -155,6 +157,27 @@
 #### Tool 22: `set_my_availability`
 - **Description:** Toggles the technician's availability status to start or pause receiving new customer dispatch leads in their service cluster.
 - **Inputs:** `accepting_leads` *(boolean, required)*.
+
+---
+
+## 3.1 Registered MCP Resources (4 Resources)
+
+| Resource URI | MIME Type | Description & Purpose |
+|---|---|---|
+| `carpenterwala://docs/llms` | `text/markdown` | Comprehensive LLM context and platform documentation for Carpenterwala pan-India home improvement services and AI onboarding. |
+| `carpenterwala://rates/bangalore-carpentry-rate-card` | `application/json` | Verified labor rate benchmarks for general carpentry, door lock fitting, hinge repair, wardrobe assembly, and modular kitchen work with 0% platform commission guarantees. |
+| `carpenterwala://onboarding/pro-checklist` | `text/markdown` | Requirements, verification criteria, and step-by-step onboarding guide for Indian carpenters, painters, plumbers, and electricians. |
+| `carpenterwala://warranties/policy` | `text/markdown` | Guidelines and features of the Carpenterwala Customer Appliance Warranty Locker including automated expiry alerts and verified technician dispatch. |
+
+---
+
+## 3.2 Registered MCP Prompts (3 Workflows)
+
+| Prompt Name | Arguments | Description & Use Case |
+|---|---|---|
+| `diagnose_home_repair` | `issue_description` *(required)*, `room`, `city` | Guided diagnostic workflow to analyze furniture, door, or fixture damage, estimate labor rates, and recommend verified Bangalore professionals. |
+| `onboard_technician_assistant` | `candidate_name`, `trade`, `language` | Interactive conversational prompt for AI assistants to onboard an Indian tradesperson (carpenter, painter, plumber, electrician) in Hindi or English with zero platform fee. |
+| `organize_warranty_locker` | `appliance_name` *(required)*, `purchase_date` | Prompt assisting a homeowner in documenting a home appliance or furniture purchase invoice into the Carpenterwala digital warranty locker. |
 
 ---
 

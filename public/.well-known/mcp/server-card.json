@@ -2,10 +2,17 @@
   "serverInfo": {
     "name": "carpenterwala-mcp-server",
     "title": "Carpenterwala Pan-India Home Services, AI Pro Onboarding & Customer Portal",
-    "version": "1.0.0",
-    "description": "Carpenterwala Pan-India Home Improvement Marketplace, 0% Commission AI Pro Onboarding, and Customer/Pro OAuth 2.1 self-service portals."
+    "version": "1.1.0",
+    "description": "Carpenterwala Pan-India Home Improvement Marketplace, 0% Commission AI Pro Onboarding, Digital Warranty Locker, and Customer/Pro OAuth 2.1 self-service portals."
   },
   "protocolVersion": "2024-11-05",
+  "supportedProtocolVersions": [
+    "2024-11-05",
+    "2025-03-26",
+    "2025-06-18",
+    "2025-11-25",
+    "2026-07-28"
+  ],
   "transport": {
     "type": "streamable-http",
     "endpoint": "https://carpenterwala.com/api/mcp"
@@ -25,7 +32,15 @@
   "capabilities": {
     "tools": {
       "listChanged": false
-    }
+    },
+    "resources": {
+      "subscribe": false,
+      "listChanged": false
+    },
+    "prompts": {
+      "listChanged": false
+    },
+    "logging": {}
   },
   "tools": [
     {
@@ -115,6 +130,42 @@
     {
       "name": "set_my_availability",
       "title": "Toggle Lead Acceptance & Working Hours (Pro Auth)"
+    }
+  ],
+  "resources": [
+    {
+      "uri": "carpenterwala://docs/llms",
+      "name": "Carpenterwala Platform & AI Assistant Documentation",
+      "mimeType": "text/markdown"
+    },
+    {
+      "uri": "carpenterwala://rates/bangalore-carpentry-rate-card",
+      "name": "Bangalore Transparent Carpentry Rate Card",
+      "mimeType": "application/json"
+    },
+    {
+      "uri": "carpenterwala://onboarding/pro-checklist",
+      "name": "Service Professional Zero-Commission Onboarding Checklist",
+      "mimeType": "text/markdown"
+    },
+    {
+      "uri": "carpenterwala://warranties/policy",
+      "name": "Digital Warranty Locker & Reminders Policy",
+      "mimeType": "text/markdown"
+    }
+  ],
+  "prompts": [
+    {
+      "name": "diagnose_home_repair",
+      "description": "Guided diagnostic workflow to analyze furniture, door, or fixture damage, estimate labor rates, and recommend verified Bangalore professionals."
+    },
+    {
+      "name": "onboard_technician_assistant",
+      "description": "Interactive conversational prompt for AI assistants to onboard an Indian tradesperson (carpenter, painter, plumber, electrician) in Hindi or English with zero platform fee."
+    },
+    {
+      "name": "organize_warranty_locker",
+      "description": "Prompt assisting a homeowner in documenting a home appliance or furniture purchase invoice into the Carpenterwala digital warranty locker."
     }
   ],
   "documentation": {

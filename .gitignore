@@ -51,6 +51,8 @@ next-env.d.ts
 .agents/skills/claude-ai-mcp
 .agents/skills/mcp-servers
 .agents/skills/modelcontextprotocol-servers
+.agents/skills/modelcontextprotocol
+.agents/skills/mcp-typescript-sdk
 *service_account*.json
 *service-account*.json
 google-api*.json

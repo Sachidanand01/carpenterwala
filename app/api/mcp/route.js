@@ -1,14 +1,32 @@
-import { NextResponse } from 'next/server';
-import { MCP_TOOLS } from '@/lib/mcp/tool-definitions';
-import { executeTool } from '@/lib/mcp/tool-handlers';
-import { checkWindowRateLimit, getClientIp, buildRateLimitHeaders } from '@/lib/rate-limiter';
-import { verifyOAuthAccessToken } from '@/lib/oauth';
+import { NextResponse } from 'next/server.js';
+import crypto from 'crypto';
+import { MCP_TOOLS } from '../../../lib/mcp/tool-definitions.js';
+import { executeTool } from '../../../lib/mcp/tool-handlers.js';
+import { MCP_RESOURCES, readResource, MCP_PROMPTS, getPrompt } from '../../../lib/mcp/resources-and-prompts.js';
+import { checkWindowRateLimit, getClientIp, buildRateLimitHeaders } from '../../../lib/rate-limiter.js';
+import { verifyOAuthAccessToken } from '../../../lib/oauth.js';
 
-const PROTOCOL_VERSION = '2024-11-05';
-const SERVER_INFO = {
+export const SUPPORTED_PROTOCOL_VERSIONS = [
+  '2024-11-05',
+  '2025-03-26',
+  '2025-06-18',
+  '2025-11-25',
+  '2026-07-28'
+];
+
+export const DEFAULT_PROTOCOL_VERSION = '2024-11-05';
+
+export const SERVER_INFO = {
   name: 'carpenterwala-mcp-server',
-  version: '1.0.0',
-  description: 'Carpenterwala Pan-India Home Improvement Marketplace & AI Pro Onboarding Remote MCP Server (0% Commission)'
+  version: '1.1.0',
+  description: 'Carpenterwala Pan-India Home Improvement Marketplace, Digital Warranty Locker & AI Pro Onboarding Remote MCP Server (0% Commission)'
+};
+
+export const SERVER_CAPABILITIES = {
+  tools: { listChanged: false },
+  resources: { subscribe: false, listChanged: false },
+  prompts: { listChanged: false },
+  logging: {}
 };
 
 export const CORS_HEADERS = {
@@ -20,6 +38,13 @@ export const CORS_HEADERS = {
     'Content-Type, mcp-session-id, Mcp-Session-Id, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After',
   'Access-Control-Max-Age': '86400'
 };
+
+export function negotiateProtocolVersion(requestedVersion) {
+  if (typeof requestedVersion === 'string' && SUPPORTED_PROTOCOL_VERSIONS.includes(requestedVersion)) {
+    return requestedVersion;
+  }
+  return DEFAULT_PROTOCOL_VERSION;
+}
 
 export async function OPTIONS() {
   return new NextResponse(null, {
@@ -66,16 +91,21 @@ function getClientContext(request) {
   return { ip, origin: process.env.NEXT_PUBLIC_SITE_URL || 'https://carpenterwala.com', auth };
 }
 
+function getSessionId(request) {
+  return request.headers.get('mcp-session-id') || request.headers.get('Mcp-Session-Id') || crypto.randomUUID();
+}
+
 // GET /api/mcp — Server discovery or SSE stream
 export async function GET(request) {
   const accept = request.headers.get('accept') || '';
+  const sessionId = getSessionId(request);
 
   // If client requests Server-Sent Events (SSE)
   if (accept.includes('text/event-stream')) {
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
       start(controller) {
-        // Send initial endpoint announcement
+        // Send initial endpoint announcement per MCP SSE transport specification
         const initData = JSON.stringify({
           type: 'endpoint',
           endpoint: '/api/mcp'
@@ -87,6 +117,7 @@ export async function GET(request) {
     return new Response(stream, {
       headers: {
         ...CORS_HEADERS,
+        'Mcp-Session-Id': sessionId,
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-transform',
         'Connection': 'keep-alive'
@@ -94,27 +125,41 @@ export async function GET(request) {
     });
   }
 
-  // Standard JSON discovery
+  // Standard JSON discovery matching MCP Registry & directory specifications
   return NextResponse.json({
     status: 'online',
     protocol: 'model-context-protocol',
-    protocolVersion: PROTOCOL_VERSION,
+    protocolVersion: DEFAULT_PROTOCOL_VERSION,
+    supportedProtocolVersions: SUPPORTED_PROTOCOL_VERSIONS,
     server: SERVER_INFO,
+    capabilities: SERVER_CAPABILITIES,
     documentation: 'https://carpenterwala.com/llms.txt',
     toolsCount: MCP_TOOLS.length,
+    resourcesCount: MCP_RESOURCES.length,
+    promptsCount: MCP_PROMPTS.length,
     tools: MCP_TOOLS.map(t => ({
       name: t.name,
       title: t.title,
       description: t.description
-    }))
+    })),
+    resources: MCP_RESOURCES,
+    prompts: MCP_PROMPTS
   }, {
-    headers: CORS_HEADERS
+    headers: {
+      ...CORS_HEADERS,
+      'Mcp-Session-Id': sessionId
+    }
   });
 }
 
 // POST /api/mcp — JSON-RPC 2.0 Protocol Handler
 export async function POST(request) {
   const context = getClientContext(request);
+  const sessionId = getSessionId(request);
+  const responseHeaders = {
+    ...CORS_HEADERS,
+    'Mcp-Session-Id': sessionId
+  };
 
   // IP-based rate limit: Max 60 MCP JSON-RPC calls per hour per IP
   const ipRate = checkWindowRateLimit({
@@ -136,7 +181,7 @@ export async function POST(request) {
       {
         status: 429,
         headers: {
-          ...CORS_HEADERS,
+          ...responseHeaders,
           ...buildRateLimitHeaders(ipRate, 60)
         }
       }
@@ -151,7 +196,7 @@ export async function POST(request) {
       jsonrpc: '2.0',
       id: null,
       error: { code: -32700, message: 'Parse error: Invalid JSON' }
-    }, { status: 400, headers: CORS_HEADERS });
+    }, { status: 400, headers: responseHeaders });
   }
 
   // Handle single request or batch
@@ -166,8 +211,8 @@ export async function POST(request) {
 
     const { id, method, params } = msg;
 
-    // Handle MCP notifications (which have no id and start with "notifications/")
-    if ((id === undefined || id === null) && typeof method === 'string' && method.startsWith('notifications/')) {
+    // Handle MCP notifications (which have no id and start with "notifications/" or "initialized")
+    if ((id === undefined || id === null) && typeof method === 'string' && (method.startsWith('notifications/') || method === 'initialized' || method === 'cancelled')) {
       return null;
     }
 
@@ -186,14 +231,15 @@ export async function POST(request) {
     try {
       switch (effectiveMethod) {
         case 'initialize': {
+          const clientProtocolVersion = effectiveParams?.protocolVersion;
+          const negotiatedVersion = negotiateProtocolVersion(clientProtocolVersion);
+
           return {
             jsonrpc: '2.0',
             id: rpcId,
             result: {
-              protocolVersion: PROTOCOL_VERSION,
-              capabilities: {
-                tools: { listChanged: false }
-              },
+              protocolVersion: negotiatedVersion,
+              capabilities: SERVER_CAPABILITIES,
               serverInfo: SERVER_INFO
             }
           };
@@ -271,6 +317,78 @@ export async function POST(request) {
           }
         }
 
+        case 'resources/list': {
+          return {
+            jsonrpc: '2.0',
+            id: rpcId,
+            result: {
+              resources: MCP_RESOURCES
+            }
+          };
+        }
+
+        case 'resources/read': {
+          const uri = effectiveParams?.uri;
+          if (!uri) {
+            return {
+              jsonrpc: '2.0',
+              id: rpcId,
+              error: { code: -32602, message: 'Missing uri parameter in resources/read' }
+            };
+          }
+
+          try {
+            const resourceResult = await readResource(uri, context);
+            return {
+              jsonrpc: '2.0',
+              id: rpcId,
+              result: resourceResult
+            };
+          } catch (resErr) {
+            return {
+              jsonrpc: '2.0',
+              id: rpcId,
+              error: { code: -32002, message: resErr.message || 'Resource not found' }
+            };
+          }
+        }
+
+        case 'prompts/list': {
+          return {
+            jsonrpc: '2.0',
+            id: rpcId,
+            result: {
+              prompts: MCP_PROMPTS
+            }
+          };
+        }
+
+        case 'prompts/get': {
+          const promptName = effectiveParams?.name;
+          if (!promptName) {
+            return {
+              jsonrpc: '2.0',
+              id: rpcId,
+              error: { code: -32602, message: 'Missing name parameter in prompts/get' }
+            };
+          }
+
+          try {
+            const promptResult = getPrompt(promptName, effectiveParams?.arguments || {});
+            return {
+              jsonrpc: '2.0',
+              id: rpcId,
+              result: promptResult
+            };
+          } catch (promptErr) {
+            return {
+              jsonrpc: '2.0',
+              id: rpcId,
+              error: { code: -32602, message: promptErr.message || 'Prompt not found' }
+            };
+          }
+        }
+
         default: {
           return {
             jsonrpc: '2.0',
@@ -297,17 +415,17 @@ export async function POST(request) {
           id: null,
           error: { code: -32600, message: 'Batch limit exceeded: Maximum 10 requests allowed per batch.' }
         },
-        { status: 400, headers: CORS_HEADERS }
+        { status: 400, headers: responseHeaders }
       );
     }
     const responses = (await Promise.all(body.map(handleSingleMessage))).filter(Boolean);
-    return NextResponse.json(responses, { headers: CORS_HEADERS });
+    return NextResponse.json(responses, { headers: responseHeaders });
   }
 
   const response = await handleSingleMessage(body);
   if (!response) {
-    return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+    return new NextResponse(null, { status: 204, headers: responseHeaders });
   }
 
-  return NextResponse.json(response, { headers: CORS_HEADERS });
+  return NextResponse.json(response, { headers: responseHeaders });
 }
