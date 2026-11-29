@@ -256,52 +256,229 @@ Per OpenAI's updated troubleshooting & publishing policies (Help Article `113253
 
 ---
 
-### Pathway 4: Glama.ai, Smithery & Official MCP Registry Submission
+### Pathway 4: Official Linux Foundation MCP Registry, Glama.ai & Smithery
 
-#### 1. Glama.ai Listing Submission
-- **Portal URL:** [glama.ai/mcp/servers](https://glama.ai/mcp/servers)
-- **GitHub Repository URL Field:** `https://github.com/Sachidanand01/carpenterwala` *(Note: Must be the public GitHub repository link, not the API URL).*
-- **Short Description:**
-  > `Carpenterwala Pan-India Home Improvement Marketplace: 16 production tools for booking certified carpenters, instant custom furniture quoting, job lifecycle tracking, digital appliance warranty management, and verified customer reviews.`
-- **Live Server Endpoint (when prompted):** `https://carpenterwala.com/api/mcp`
+This section provides the exact end-to-end blueprint, validation rules, and checklists to publish any remote MCP server to the **Official Linux Foundation Registry** and achieve 100% scores on directory aggregators like **Glama.ai**, **Smithery**, and **PulseMCP**.
 
-#### 2. Official Registry Manifest (`server.json`)
-The root of the repository includes `server.json` (also served at `https://carpenterwala.com/server.json`), which conforms to the official Linux Foundation schema (`https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`):
+---
+
+#### 1. Official MCP Registry Publishing (`registry.modelcontextprotocol.io`)
+
+The official registry is governed by the Model Context Protocol steering group under the **Linux Foundation (LF Projects, LLC)**. Publishing your server here enables native discovery in clients and unlocks the verified green badge on directory aggregators.
+
+##### A. Authoritative `server.json` Schema Rules
+Remote servers are declared via the `remotes` array under `$schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json"`.
+
+> [!WARNING]
+> **Strict Validation Rule: `description` Length Limit**  
+> The official registry enforces a strict maximum length of **100 characters** for the root `description` field. If your description is 101 characters or more, the registry will reject your submission with `status 422: expected length <= 100`.
+
+> [!IMPORTANT]
+> **Namespace & Ownership Verification**  
+> With GitHub-based authentication, your server `name` **must** match the namespace format:  
+> `io.github.<your-github-username>/<your-server-or-repo-name>`  
+> The account logging in via GitHub must be `<your-github-username>`.
+
+##### Current Verified `server.json` (Carpenterwala Production):
+Located at repository root `server.json` and mirrored publicly at `https://carpenterwala.com/server.json`:
 ```json
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Sachidanand01/carpenterwala",
-  "title": "Carpenterwala MCP Server",
-  "description": "Carpenterwala Pan-India Home Improvement Marketplace: 16 production tools for booking certified carpenters, instant custom furniture quoting, job lifecycle tracking, digital appliance warranty management, and verified customer reviews.",
-  "version": "1.0.0",
+  "title": "Carpenterwala",
+  "description": "Book verified carpenters and home-repair pros in India, get labor rates, and manage warranties.",
+  "version": "1.1.0",
+  "websiteUrl": "https://carpenterwala.com",
   "repository": {
     "url": "https://github.com/Sachidanand01/carpenterwala",
     "source": "github"
   },
-  "homepage": "https://carpenterwala.com",
   "remotes": [
     {
       "type": "streamable-http",
       "url": "https://carpenterwala.com/api/mcp"
     }
-  ],
-  "categories": [
-    "home-services",
-    "e-commerce",
-    "local-business",
-    "customer-support"
-  ],
-  "authentication": {
-    "type": "oauth2",
-    "authorizationUrl": "https://carpenterwala.com/oauth/authorize",
-    "tokenUrl": "https://carpenterwala.com/api/oauth/token"
-  }
+  ]
 }
 ```
 
-#### 3. Smithery & PulseMCP
-- **Smithery:** Run `npx -y @smithery/cli init` in the repo root or submit `https://github.com/Sachidanand01/carpenterwala`.
-- **PulseMCP:** Submit `https://github.com/Sachidanand01/carpenterwala`. Tools are automatically discovered via `public/llms.txt`.
+##### Allowed Root Properties in `server.json`
+| Property | Type | Description | Requirement |
+|---|---|---|---|
+| `$schema` | `string` | `"https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json"` | Recommended |
+| `name` | `string` | Namespace string (e.g. `io.github.username/repo`) | **Required** |
+| `title` | `string` | Human-friendly display title | Recommended |
+| `description` | `string` | Short overview (**must be ≤ 100 characters**) | **Required** |
+| `version` | `string` | Semantic version string (e.g. `"1.1.0"`) | **Required** |
+| `websiteUrl` | `string` | Canonical homepage URL | Recommended |
+| `repository` | `object` | `{ "url": "https://github.com/...", "source": "github" }` | Recommended |
+| `remotes` | `array` | Array of remote endpoints: `[{ "type": "streamable-http", "url": "..." }]` | **Required for Remote** |
+
+---
+
+##### B. Installing the Official `mcp-publisher` CLI Tool
+The official CLI tool is maintained at [github.com/modelcontextprotocol/registry](https://github.com/modelcontextprotocol/registry). Because it is a compiled standalone binary, install it as follows:
+
+###### On Windows (PowerShell):
+```powershell
+# 1. Download the official release binary
+Invoke-WebRequest -Uri "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_windows_amd64.tar.gz" -OutFile "mcp-publisher.tar.gz"
+
+# 2. Extract the executable
+tar xf mcp-publisher.tar.gz mcp-publisher.exe
+Remove-Item mcp-publisher.tar.gz
+
+# 3. Verify installation
+.\mcp-publisher.exe --help
+```
+
+###### On macOS / Linux:
+```bash
+# On macOS via Homebrew:
+brew install mcp-publisher
+
+# Or direct download (Linux x86_64):
+curl -sSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz
+chmod +x mcp-publisher
+./mcp-publisher --help
+```
+
+---
+
+##### C. Step-by-Step Registry Publishing Procedure
+
+###### Step 1: Pre-Submission Validation
+Always test your `server.json` against the live registry validator before authenticating:
+```bash
+mcp-publisher validate server.json
+```
+**Expected Output:**
+```text
+Validating against https://registry.modelcontextprotocol.io...
+✅ server.json is valid
+```
+
+###### Step 2: GitHub Device Authentication
+Run the interactive device login:
+```bash
+mcp-publisher login github
+```
+**Expected Terminal Output:**
+```text
+Logging in with github...
+
+To authenticate, please:
+1. Go to: https://github.com/login/device
+2. Enter code: ABCD-1234
+3. Authorize this application
+Waiting for authorization...
+```
+1. Open [https://github.com/login/device](https://github.com/login/device) in your web browser.
+2. Enter the 8-character code shown in your terminal.
+3. Sign in with the GitHub account that matches your `io.github.<username>/...` namespace.
+4. Authorize the application. The terminal will immediately confirm:
+   ```text
+   Successfully authenticated!
+   ✓ Successfully logged in
+   ```
+
+###### Step 3: Publish to the Registry
+Publish the validated manifest:
+```bash
+mcp-publisher publish server.json
+```
+**Expected Output:**
+```text
+Publishing io.github.Sachidanand01/carpenterwala@1.1.0 to https://registry.modelcontextprotocol.io...
+✓ Successfully published
+✓ Server io.github.Sachidanand01/carpenterwala version 1.1.0
+```
+
+###### Step 4: Verify Your Live Listing via Public API
+Verify that the registry indexed your server:
+```bash
+curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=carpenterwala"
+```
+**Response JSON:**
+```json
+{
+  "servers": [
+    {
+      "server": {
+        "name": "io.github.Sachidanand01/carpenterwala",
+        "title": "Carpenterwala",
+        "version": "1.1.0",
+        "websiteUrl": "https://carpenterwala.com",
+        "remotes": [{ "type": "streamable-http", "url": "https://carpenterwala.com/api/mcp" }]
+      },
+      "_meta": {
+        "io.modelcontextprotocol.registry/official": {
+          "status": "active",
+          "isLatest": true
+        }
+      }
+    }
+  ],
+  "metadata": { "count": 1 }
+}
+```
+
+---
+
+#### 2. Glama.ai Listing & Integration Readiness Audit
+
+- **Portal URL:** [glama.ai/mcp/servers](https://glama.ai/mcp/servers)
+- **Repository URL:** `https://github.com/Sachidanand01/carpenterwala`
+- **Remote Endpoint:** `https://carpenterwala.com/api/mcp`
+- **Connector Admin Page:** `glama.ai/mcp/connectors/com.carpenterwala/carpenterwala/admin/score`
+
+##### Resolving Glama Audit Items to 100% Green Score:
+
+| Glama Audit Check | Why It Fails | How to Fix It |
+| :--- | :--- | :--- |
+| **"Endpoint is not in official MCP Registry"** | Server has not been published via `mcp-publisher`. | Follow the `mcp-publisher login github` + `publish` steps above. Once listed on `registry.modelcontextprotocol.io`, click **Re-evaluate** on Glama. |
+| **"Title or hint missing on tools"** | Tool definitions only have `name` and lack human-readable display titles or model hints. | Per MCP 2026-07-28 standard, add both `title` and `annotations: { title: "..." }` to every tool in `lib/mcp/tool-definitions.js`. |
+| **"Has documentation and privacy policy URLs"** | Missing `privacy` or `terms` links in discovery card. | Ensure `public/.well-known/mcp/server-card.json` declares `privacyPolicy` and `termsOfService`. |
+| **"OAuth registration not checked yet"** | OAuth discovery or dynamic registration not found. | Declare RFC 8414 metadata at `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource`. |
+
+---
+
+#### 3. Smithery, PulseMCP & mcp.so
+
+- **Smithery CLI:** Run `npx -y @smithery/cli init` in your project root or submit via [smithery.ai](https://smithery.ai).
+- **PulseMCP:** Submit `https://github.com/Sachidanand01/carpenterwala` on [pulsemcp.com](https://pulsemcp.com). Tools are discovered via `public/llms.txt`.
+- **mcp.so:** Submit via [mcp.so](https://mcp.so) using the public GitHub repository URL.
+
+---
+
+### Complete MCP Server Submission Master Checklist
+
+Use this checklist before sharing or submitting any remote MCP server to directories:
+
+- [x] **1. Dual-Era Protocol Handshake (`initialize`)**
+  - [x] Negotiates requested `protocolVersion` across `2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25`, `2026-07-28`.
+  - [x] Returns capabilities: `tools`, `resources`, `prompts`, `logging`.
+- [x] **2. Transport Compliance**
+  - [x] Supports `Streamable HTTP` (POST JSON-RPC 2.0).
+  - [x] Supports `SSE` stream fallback (`Accept: text/event-stream`).
+  - [x] Issues and honors `Mcp-Session-Id` header for session persistence.
+- [x] **3. Notifications & Lifecycle**
+  - [x] Returns `204 No Content` for `notifications/initialized`, `initialized`, `cancelled`.
+- [x] **4. Tool Quality (Glama / Registry Ready)**
+  - [x] Every tool has `name`, `title`, `description`, and `inputSchema`.
+  - [x] Every tool exports `annotations: { title: "..." }` for UI display.
+  - [x] Tool execution errors return `{ isError: true, content: [{ type: "text", text: "..." }] }` instead of HTTP 500.
+- [x] **5. Resources & Prompts**
+  - [x] Implements `resources/list` and `resources/read`.
+  - [x] Implements `prompts/list` and `prompts/get`.
+- [x] **6. Directory Manifest (`server.json`)**
+  - [x] `description` is strictly ≤ 100 characters.
+  - [x] `name` matches `io.github.<username>/<repo>`.
+  - [x] Validated using `mcp-publisher validate server.json`.
+  - [x] Published using `mcp-publisher publish server.json`.
+- [x] **7. Security & Sandboxing**
+  - [x] Pre-seeded test accounts with fixed OTP (`999999`) for automated directory reviewers.
+  - [x] Rate limiting active (e.g. 60 requests/hr per IP) with `X-RateLimit-*` headers.
 
 ---
 
