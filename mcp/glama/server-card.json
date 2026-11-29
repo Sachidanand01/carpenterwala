@@ -1,0 +1,185 @@
+{
+  "serverInfo": {
+    "name": "carpenterwala-mcp-server",
+    "title": "Carpenterwala Pan-India Home Services, AI Pro Onboarding & Customer Portal",
+    "version": "1.1.0",
+    "description": "Carpenterwala Pan-India Home Improvement Marketplace, 0% Commission AI Pro Onboarding, Digital Warranty Locker, and Customer/Pro OAuth 2.1 self-service portals."
+  },
+  "protocolVersion": "2024-11-05",
+  "supportedProtocolVersions": [
+    "2024-11-05",
+    "2025-03-26",
+    "2025-06-18",
+    "2025-11-25",
+    "2026-07-28"
+  ],
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://carpenterwala.com/api/mcp"
+  },
+  "authentication": {
+    "type": "oauth2",
+    "authorizationUrl": "https://carpenterwala.com/oauth/authorize",
+    "tokenUrl": "https://carpenterwala.com/api/oauth/token",
+    "registrationUrl": "https://carpenterwala.com/api/oauth/register",
+    "discoveryUrl": "https://carpenterwala.com/.well-known/oauth-authorization-server",
+    "scopes": {
+      "customer": "Access appliance warranties and repair bookings",
+      "pro": "Access assigned leads and job management"
+    },
+    "notes": "Public discovery and marketplace inquiry tools require no authentication. Customer and Pro authenticated tools require OAuth 2.1 Authorization Code grant with PKCE (S256) via mobile OTP."
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    },
+    "resources": {
+      "subscribe": false,
+      "listChanged": false
+    },
+    "prompts": {
+      "listChanged": false
+    },
+    "logging": {}
+  },
+  "tools": [
+    {
+      "name": "start_carpenterwala_onboarding",
+      "title": "Start Carpenterwala Pro Onboarding (Pan-India 0% Commission)"
+    },
+    {
+      "name": "check_onboarding_status",
+      "title": "Check Carpenterwala Pro Onboarding Status"
+    },
+    {
+      "name": "search_verified_pros",
+      "title": "Search Verified Professionals in Bangalore"
+    },
+    {
+      "name": "get_service_rate_card",
+      "title": "Get Standard Labor Rate Card"
+    },
+    {
+      "name": "calculate_service_estimate",
+      "title": "Calculate Service Cost & Wastage Estimate"
+    },
+    {
+      "name": "request_service_callback",
+      "title": "Request Verified Service Callback / Lead"
+    },
+    {
+      "name": "get_my_warranties",
+      "title": "Get My Appliance Warranties & Invoices (Customer Auth)"
+    },
+    {
+      "name": "get_warranty_upload_ticket",
+      "title": "Get Warranty Receipt Upload URL (Customer Auth)"
+    },
+    {
+      "name": "register_warranty",
+      "title": "Register Appliance Warranty & Receipt (Customer Auth)"
+    },
+    {
+      "name": "update_warranty",
+      "title": "Update Appliance Warranty Details (Customer Auth)"
+    },
+    {
+      "name": "delete_warranty",
+      "title": "Delete Appliance Warranty Record (Customer Auth)"
+    },
+    {
+      "name": "get_my_bookings",
+      "title": "Get My Repair Bookings & Status (Customer Auth)"
+    },
+    {
+      "name": "book_service_job",
+      "title": "Book Verified Home Repair Service (Customer Auth)"
+    },
+    {
+      "name": "cancel_service_booking",
+      "title": "Cancel Service Booking & Contact Pro (Customer Auth)"
+    },
+    {
+      "name": "reschedule_service_booking",
+      "title": "Reschedule Service Booking & Contact Pro (Customer Auth)"
+    },
+    {
+      "name": "get_professional_contact_channel",
+      "title": "Get Direct Professional Contact Channel (Customer Auth)"
+    },
+    {
+      "name": "get_payment_and_invoice_policy",
+      "title": "Get Payment, Billing & Invoice Guidelines (0% Commission)"
+    },
+    {
+      "name": "submit_pro_review",
+      "title": "Submit Review for Service Professional (Customer Auth)"
+    },
+    {
+      "name": "get_my_assigned_jobs",
+      "title": "Get My Assigned Leads & Active Jobs (Pro Auth)"
+    },
+    {
+      "name": "update_job_status",
+      "title": "Update Job Lifecycle Status (Pro Auth)"
+    },
+    {
+      "name": "get_my_pro_dashboard",
+      "title": "Get My Technician Performance Dashboard (Pro Auth)"
+    },
+    {
+      "name": "set_my_availability",
+      "title": "Toggle Lead Acceptance & Working Hours (Pro Auth)"
+    }
+  ],
+  "resources": [
+    {
+      "uri": "carpenterwala://docs/llms",
+      "name": "Carpenterwala Platform & AI Assistant Documentation",
+      "mimeType": "text/markdown"
+    },
+    {
+      "uri": "carpenterwala://rates/bangalore-carpentry-rate-card",
+      "name": "Bangalore Transparent Carpentry Rate Card",
+      "mimeType": "application/json"
+    },
+    {
+      "uri": "carpenterwala://onboarding/pro-checklist",
+      "name": "Service Professional Zero-Commission Onboarding Checklist",
+      "mimeType": "text/markdown"
+    },
+    {
+      "uri": "carpenterwala://warranties/policy",
+      "name": "Digital Warranty Locker & Reminders Policy",
+      "mimeType": "text/markdown"
+    }
+  ],
+  "prompts": [
+    {
+      "name": "diagnose_home_repair",
+      "description": "Guided diagnostic workflow to analyze furniture, door, or fixture damage, estimate labor rates, and recommend verified Bangalore professionals."
+    },
+    {
+      "name": "onboard_technician_assistant",
+      "description": "Interactive conversational prompt for AI assistants to onboard an Indian tradesperson (carpenter, painter, plumber, electrician) in Hindi or English with zero platform fee."
+    },
+    {
+      "name": "organize_warranty_locker",
+      "description": "Prompt assisting a homeowner in documenting a home appliance or furniture purchase invoice into the Carpenterwala digital warranty locker."
+    }
+  ],
+  "documentation": {
+    "homepage": "https://carpenterwala.com",
+    "onboardingWeb": "https://carpenterwala.com/join",
+    "llmsTxt": "https://carpenterwala.com/llms.txt",
+    "llmsFullTxt": "https://carpenterwala.com/llms-full.txt",
+    "openApiSpec": "https://carpenterwala.com/api/mcp/openapi.json",
+    "privacyPolicy": "https://carpenterwala.com/privacy",
+    "termsOfService": "https://carpenterwala.com/terms"
+  },
+  "contact": {
+    "name": "Carpenterwala Support",
+    "email": "contact@carpenterwala.com",
+    "url": "https://carpenterwala.com/contact"
+  }
+}

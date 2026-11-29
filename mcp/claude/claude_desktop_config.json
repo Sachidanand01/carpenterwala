@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "carpenterwala": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://carpenterwala.com/api/mcp"
+      ]
+    }
+  }
+}

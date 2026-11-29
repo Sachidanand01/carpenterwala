@@ -14,6 +14,7 @@
     "db:push": "supabase db push",
     "db:status": "supabase migration list",
     "test:setup": "node scripts/verify-setup.mjs",
+    "mcp:build": "node scripts/build-mcp-packages.mjs",
     "gsc:insights": "node scripts/gsc-insights.mjs",
     "gsc:analyze": "node scripts/analyze-gsc-export.mjs"
   },

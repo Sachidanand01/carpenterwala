@@ -45,6 +45,50 @@
 
 ---
 
+## 2.1 Multi-Platform MCP Hub Architecture (`mcp/`)
+
+To keep platform configurations cleanly decoupled while maintaining a single shared source of truth for runtime tools, Carpenterwala uses a dedicated platform hub:
+
+```text
+carpenterwala/
+├── lib/mcp/                           # 🧠 Single Source of Truth (Runtime Code)
+│   ├── tool-definitions.js            # Master registry of 22 tools with annotations & TDQS descriptions
+│   ├── tool-handlers.js               # Tool execution handlers & OAuth token authorization
+│   └── resources-and-prompts.js       # 4 MCP resources & 3 prompt workflows
+│
+├── mcp/                               # 🌐 Platform-Specific Configurations Hub
+│   ├── glama/                         # Glama.ai Connector configuration
+│   │   ├── glama.json                 # Domain claim verification
+│   │   ├── server-card.json           # Full server-card discovery schema
+│   │   └── README.md                  # TDQS grading & audit checklist
+│   │
+│   ├── openai/                        # OpenAI ChatGPT & Codex Plugin
+│   │   ├── plugin.json                # Agent Plugins schema (displayName & shortDescription <= 30 chars)
+│   │   ├── mcp.json                   # Remote HTTP endpoint mapping
+│   │   ├── skills/                    # 3 bundled ChatGPT skills
+│   │   ├── assets/icon.svg            # Vector plugin icon
+│   │   └── README.md                  # Upload & verification guide
+│   │
+│   ├── claude/                        # Anthropic Claude Integration
+│   │   ├── claude_desktop_config.json # Local Claude Desktop mcp-remote bridge
+│   │   └── README.md                  # Claude Connectors submission guide
+│   │
+│   └── registry/                      # Official Linux Foundation MCP Registry
+│       ├── server.json                # Canonical schema for io.github.Sachidanand01/carpenterwala
+│       └── README.md                  # mcp-publisher deployment & release instructions
+│
+└── scripts/
+    └── build-mcp-packages.mjs         # Synchronization script (npm run mcp:build)
+```
+
+### Automated Build & Synchronization (`npm run mcp:build`)
+Running `npm run mcp:build` automatically:
+1. Syncs `mcp/glama/` files to `public/.well-known/glama.json` and `public/.well-known/mcp/server-card.json`.
+2. Syncs `mcp/registry/server.json` to root `server.json` and `public/server.json`.
+3. Packages `mcp/openai/` into a ready-to-upload ZIP at `deploy/carpenterwala-openai-plugin.zip`.
+
+---
+
 ## 3. Registered Remote MCP Tools (22 Tools)
 
 Every tool in Carpenterwala's MCP implementation is configured with:
@@ -200,15 +244,116 @@ Every tool in Carpenterwala's MCP implementation is configured with:
 
 ## 4. Step-by-Step Submission Guide
 
-### Pathway 1: Native OpenAI MCP Tool Integration (Responses API & Agents SDK)
+### Pathway 1: Official OpenAI Developer Portal Plugin & MCP Directory Submission (`developers.openai.com`)
 
-Clients, developers, and ChatGPT tools can consume Carpenterwala directly via standard MCP JSON-RPC/SSE:
+Per the official OpenAI Developer documentation ([developers.openai.com/plugins/deploy/submission](https://developers.openai.com/plugins/deploy/submission)), developers can deploy and publish plugins integrating **Remote MCP (Model Context Protocol) Servers** directly to ChatGPT and Codex using the portable **Agent Plugins** specification.
 
-- **Server URL:** `https://carpenterwala.com/api/mcp`
-- **Transport Type:** Streamable HTTP / Server-Sent Events (SSE)
-- **Authentication:** OAuth 2.1 (RFC 8414 auto-discovery enabled)
+#### 1. Architecture & Security Requirements
+- **Remote MCP Endpoint:** Public HTTPS endpoint running Streamable HTTP at `https://carpenterwala.com/api/mcp`.
+- **OAuth 2.1 RFC 9728 Discovery:**
+  - Protected Resource Metadata: `https://carpenterwala.com/.well-known/oauth-protected-resource`
+  - Authorization Server Metadata: `https://carpenterwala.com/.well-known/oauth-authorization-server`
+- **Supported Authentication Modes:** Mixed authentication (Public tools bypass auth; customer/pro tools require Bearer access tokens with PKCE).
 
-#### Code Example (OpenAI Responses API / Agents SDK):
+#### 2. Agent Plugin Package Layout (`deploy/openai-plugin/`)
+The plugin package is structured as a self-contained directory zipped directly without outer folder nesting:
+```text
+carpenterwala-openai-plugin.zip
+├── plugin.json         # Root manifest conforming to agent-plugins.org schema
+├── mcp.json            # Declares the remote HTTP MCP server endpoint
+├── skills/             # Bundled ChatGPT workflows
+│   ├── home-repair-diagnosis/
+│   │   └── SKILL.md
+│   ├── pro-onboarding/
+│   │   └── SKILL.md
+│   └── warranty-locker/
+│       └── SKILL.md
+└── assets/
+    └── icon.svg        # Official vector branding icon
+```
+
+##### `plugin.json` Manifest:
+```json
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "carpenterwala",
+  "version": "1.1.0",
+  "description": "Pan-India 0% commission home services and digital warranty locker for carpentry, painting, plumbing, and electrical repairs.",
+  "author": {
+    "name": "Sachidanand Singh",
+    "email": "support@carpenterwala.com",
+    "url": "https://carpenterwala.com"
+  },
+  "homepage": "https://carpenterwala.com",
+  "repository": "https://github.com/Sachidanand01/carpenterwala",
+  "license": "MIT",
+  "icon": "./assets/icon.svg",
+  "mcpServers": "./mcp.json",
+  "skills": "./skills/",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Carpenterwala",
+        "shortDescription": "Home repairs & rate cards",
+        "longDescription": "Verified Bangalore home repair labor rate cards, background-checked carpenters, painters, plumbers, and electricians with 0% platform commission, plus digital warranty locker.",
+        "developerName": "Carpenterwala",
+        "category": "Home & Lifestyle",
+        "capabilities": ["Interactive"],
+        "defaultPrompt": "Find verified carpenters near me or check standard Bangalore carpentry labor rates"
+      }
+    }
+  }
+}
+```
+> [!NOTE]
+> OpenAI directory validation rules strictly enforce:
+> - `displayName` ≤ 30 characters (`Carpenterwala` = 13 chars)
+> - `shortDescription` ≤ 30 characters (`Home repairs & rate cards` = 25 chars)
+> - Package `name` ≤ 64 characters (`carpenterwala` = 13 chars)
+
+##### `mcp.json` Remote Server Mapping:
+```json
+{
+  "mcpServers": {
+    "carpenterwala": {
+      "type": "http",
+      "url": "https://carpenterwala.com/api/mcp"
+    }
+  }
+}
+```
+
+#### 3. Step-by-Step Submission Process
+
+1. **Verify Developer Identity:**
+   - Log into the [OpenAI Platform](https://platform.openai.com).
+   - Go to **Settings** → **Identity Verification** and verify your individual or business identity.
+   - Ensure your account has the **Apps Management Write** or **Organization Owner** permission.
+
+2. **Upload Plugin ZIP:**
+   - Go to the **Plugins** section in the [OpenAI Developer Portal](https://developers.openai.com/plugins).
+   - Click **Create plugin** / **Upload new or existing plugin**.
+   - Select your verified developer identity.
+   - Upload the pre-built archive: `deploy/carpenterwala-openai-plugin.zip`.
+
+3. **Automated Validation & Draft Creation:**
+   - The OpenAI system automatically runs validation checks against `plugin.json`, `mcp.json`, and tool schemas.
+   - Resolves the draft detail page.
+
+4. **Testing in Playground / ChatGPT:**
+   - Connect and test the MCP tools (`get_service_rate_card`, `search_verified_pros`, `get_my_warranties`) via the testing interface.
+   - Verify OAuth handshake prompts correctly for authenticated customer tools.
+
+5. **Submit for Review & Publish:**
+   - Click **Submit for Review**.
+   - OpenAI reviews the plugin against store and safety guidelines.
+   - Once approved, click **Publish** to make Carpenterwala live in the ChatGPT Plugin Directory.
+
+---
+
+### Pathway 2: OpenAI Responses API & Agents SDK Direct Integration
+Clients, autonomous agents, and OpenAI API applications can also consume Carpenterwala directly via standard MCP JSON-RPC/SSE:
+
 ```json
 {
   "model": "gpt-4o",
