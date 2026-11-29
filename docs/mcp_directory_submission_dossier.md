@@ -47,36 +47,49 @@
 
 ## 3. Registered Remote MCP Tools (22 Tools)
 
+Every tool in Carpenterwala's MCP implementation is configured with:
+1. **Official MCP Tool Annotations** (`annotations.title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
+2. **TDQS 5/5 Golden Format** disclosing Auth Scope, Behavioral side effects & return shapes, explicit `WHEN TO USE:` triggers, explicit `WHEN NOT TO USE:` negative routing (naming sibling tools), and `PREREQUISITES / NEXT STEPS:` workflow chaining.
+
+---
+
 ### A. Public Marketplace & Onboarding Tools (7 Tools — No Auth Required)
 
 #### Tool 1: `start_carpenterwala_onboarding`
-- **Description:** Initiates the 0% commission onboarding flow for Indian home service technicians (carpenters, painters, plumbers, electricians). Stages a pending onboarding session in the database (valid for 60 minutes) and returns a dual mobile-link/QR-code verification URL (`/v/[token]`) for uploading KYC/trade documents without sending immediate SMS. Enforces sliding 24h limits (max 5 attempts per phone) and rejects email collisions. Use only for new technicians; do not use for repair bookings (`book_service_job`) or status checks (`check_onboarding_status`).
+- **Annotations:** `{ title: "Start Carpenterwala Pro Onboarding (Pan-India 0% Commission)", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }`
+- **Description:** `[Public - No Auth Required] Initiates the zero-commission onboarding flow for Indian home service technicians (carpenters, painters, plumbers, electricians). Stages a pending onboarding session in the database (valid for 60 minutes) and returns a dual mobile-link/QR-code verification URL (/v/[token]) for uploading KYC/trade documents. Does NOT immediately create a live public profile or send outbound SMS. Enforces a sliding rate limit of max 5 onboarding attempts per 24 hours per phone number and rejects duplicate email collisions. WHEN TO USE: Use only when a new, unverified technician wants to register on Carpenterwala. WHEN NOT TO USE: Do not use for customer repair bookings (use book_service_job), customer callbacks (use request_service_callback), or for existing pros checking status (use check_onboarding_status) or viewing jobs (use get_my_assigned_jobs). NEXT STEPS: Present the returned verify_url or QR code to the technician, then invoke check_onboarding_status to monitor verification progress.`
 - **Inputs:** `phone_number` *(required)*, `email` *(required for website login and OTP verification)*, `full_name` *(required)*, `trade` *(required)*, `city` *(required)*, `locality` *(required)*, `pincode` *(optional)*, `experience_years` *(optional)*.
 
 #### Tool 2: `check_onboarding_status`
-- **Description:** Checks the verification status of an onboarding session (`PENDING_UPLOAD`, `VERIFIED`, `EXPIRED`), returning pre-filled details and public profile links.
-- **Inputs:** `session_token` or `phone_number`.
+- **Annotations:** `{ title: "Check Carpenterwala Pro Onboarding Status", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Public - No Auth Required] Read-only query that checks the real-time verification status of a pending technician onboarding session by session_token or 10-digit Indian phone_number. Returns session state (PENDING_UPLOAD, VERIFIED, or EXPIRED), technician details, trade verification badge, and next instructions. Does not mutate database records or send outbound messages. Returns SESSION_NOT_FOUND if the token or phone number does not match an active session. WHEN TO USE: Use to poll or check verification progress after calling start_carpenterwala_onboarding. WHEN NOT TO USE: Do not use to register a new technician (use start_carpenterwala_onboarding), browse active verified pros (use search_verified_pros), or manage live pro jobs (use get_my_assigned_jobs). PREREQUISITES: Requires a session_token returned by start_carpenterwala_onboarding or the technician's registered phone_number.`
+- **Inputs:** `session_token` *(optional)*, `phone_number` *(optional)*.
 
 #### Tool 3: `search_verified_pros`
-- **Description:** Searches verified, background-checked home service professionals in Bangalore filtered by trade, locality, minimum rating, and radius.
-- **Inputs:** `trade`, `location`, `min_rating`, `limit`.
+- **Annotations:** `{ title: "Search Verified Professionals in Bangalore", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Public - No Auth Required] Read-only query that searches Carpenterwala's verified, background-checked home service professionals (carpenters, painters, plumbers, electricians) across Bangalore neighborhoods. Returns a list of matching professionals with proCode, full name, trade, rating (1-5 stars), review count, service locality, experience years, and zero-commission verification badge. Does not modify database records or contact professionals. When locality has no exact match, falls back to city-wide verified pros. WHEN TO USE: Use when a homeowner or AI agent wants to browse, discover, or recommend local verified tradespeople in Bangalore. WHEN NOT TO USE: Do not use to get standardized labor rates (use get_service_rate_card), calculate material/wastage estimates (use calculate_service_estimate), or dispatch a service booking directly (use book_service_job or request_service_callback). NEXT STEPS: Present matching pros to the homeowner, then invoke calculate_service_estimate to estimate labor or book_service_job / request_service_callback to connect.`
+- **Inputs:** `trade` *(required)*, `locality` *(optional)*, `limit` *(optional, default: 5)*.
 
 #### Tool 4: `get_service_rate_card`
-- **Description:** Retrieves transparent benchmark metro labor rate cards and standard pricing for home repairs in Bangalore (carpentry, painting, plumbing, electrical).
-- **Inputs:** `serviceCategory`, `jobType`.
+- **Annotations:** `{ title: "Get Standard Labor Rate Card", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Public - No Auth Required] Read-only query that retrieves Carpenterwala's official, commission-free standard Bangalore labor rate cards for carpentry, painting, plumbing, and electrical services. Returns categorized benchmark pricing containing service items, unit of measurement (per piece, per sq ft, per visit), estimated labor cost range (in INR ₹), and scope notes (e.g., hardware/materials excluded). Does not create bookings or book appointments. WHEN TO USE: Use when a customer wants to know standard market labor rates, upfront pricing benchmarks, or service catalog costs in Bangalore before deciding to book. WHEN NOT TO USE: Do not use for dynamic mathematical calculations like total room painting cost or water loss calculation (use calculate_service_estimate instead), or to place a live service booking (use book_service_job or request_service_callback). NEXT STEPS: If the user needs an estimate based on square footage or appliance counts, call calculate_service_estimate; to proceed with booking, call book_service_job or request_service_callback.`
+- **Inputs:** `serviceCategory` *(required)*, `jobType` *(optional)*.
 
 #### Tool 5: `calculate_service_estimate`
-- **Description:** Calculates instant cost, labor, and material estimates for home projects.
+- **Annotations:** `{ title: "Calculate Service Cost & Wastage Estimate", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Public - No Auth Required] Pure computational engine that calculates instant estimates for home repairs and utility costs in Bangalore: (1) paint_cost: computes total wall square footage, primer & paint liters required, and labor cost across 1BHK, 2BHK, 3BHK, or custom dimensions for economy/premium/luxury finishes; (2) water_wastage: calculates daily/monthly water loss in liters and financial cost in INR from dripping taps based on drip speed; (3) electricity_bill: calculates monthly kWh consumption and cost for appliances (AC, geysers, fans, refrigerators) under Bangalore BESCOM slab tariffs. Has zero side effects and does not store data or book services. WHEN TO USE: Use when the user asks for painting cost estimates, room paint quantity, dripping tap water loss impact, or appliance electricity expense breakdowns. WHEN NOT TO USE: Do not use to look up static standard labor rate cards (use get_service_rate_card), book a service (use book_service_job), or request a callback (use request_service_callback). NEXT STEPS: Share the calculated breakdown and suggest calling get_service_rate_card for itemized labor rates or request_service_callback / book_service_job to schedule repair work.`
 - **Inputs:**
   - `calculatorType`: `paint_cost`, `water_wastage`, `electricity_bill`.
-  - `params`: JSON object with inputs (e.g. `{ carpetAreaSqFt: 1200 }` or `{ drippingTaps: 2 }`).
+  - `params`: JSON object with inputs (e.g. `{ flatType: "2bhk", carpetAreaSqFt: 1200, paintQuality: "premium" }`).
 
 #### Tool 6: `request_service_callback`
-- **Description:** Requests a callback from a verified service professional for homeowners in Bangalore without paying middleman commissions.
-- **Inputs:** `customerName`, `customerPhone`, `trade`, `locality`, `description`.
+- **Annotations:** `{ title: "Request Verified Service Callback / Lead", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }`
+- **Description:** `[Public - No Auth Required] Creates an unauthenticated service callback request (lead) for a Bangalore homeowner needing home repairs. Statically records customer name, phone number, trade, locality, and issue description, assigning a unique leadId and dispatching an inquiry to local verified professionals with a target callback response within 60-90 minutes. Enforces phone number format validation (10-digit Indian mobile) and rate-limits rapid submissions. Does not require OAuth login. WHEN TO USE: Use when an unauthenticated guest user or homeowner wants a professional to call them back about a repair job without creating or logging into an account. WHEN NOT TO USE: Do not use if the user is already logged in with customer OAuth (use book_service_job for instant one-click booking and booking tracking), to check labor rates (use get_service_rate_card), or for pro onboarding (use start_carpenterwala_onboarding). NEXT STEPS: Return the lead confirmation and leadId to the customer; inform them that a verified technician will call their phone within 60-90 minutes.`
+- **Inputs:** `customerName` *(required)*, `customerPhone` *(required)*, `trade` *(required)*, `locality` *(required)*, `description` *(required)*.
 
 #### Tool 7: `get_payment_and_invoice_policy`
-- **Description:** Explains Carpenterwala's 0% platform commission model, peer-to-peer settlement (direct Cash or UPI to the technician upon 100% satisfactory job completion), and clarifies that Carpenterwala does not process payments, escrow funds, or issue corporate labor tax invoices.
+- **Annotations:** `{ title: "Get Payment, Billing & Invoice Guidelines (0% Commission)", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Public - No Auth Required] Read-only informational query that details Carpenterwala's zero-commission payment architecture, direct peer-to-peer settlement policy, and customer protection guidelines. Explains that customers pay professionals directly via cash or UPI (Google Pay, PhonePe, Paytm) upon job inspection and satisfaction, that Carpenterwala never holds customer escrow or deducts technician commissions, and clarifies why platform corporate labor tax invoices are not issued for peer-to-peer trade labor. Accepts optional bookingId or trade to contextualize pricing benchmarks. Has no side effects. WHEN TO USE: Use when a homeowner asks how to pay, whether online prepayments or credit cards are accepted, how technician fees are settled, or why a GST invoice is not provided by the platform. WHEN NOT TO USE: Do not use to check standard labor rates (use get_service_rate_card) or to view booking records (use get_my_bookings).`
 - **Inputs:** `bookingId` *(optional)*, `trade` *(optional)*.
 
 ---
@@ -84,58 +97,58 @@
 ### B. Authenticated Customer Tools (11 Tools — Scope: `customer`)
 
 #### Tool 8: `get_my_warranties`
-- **Description:** Retrieves the authenticated homeowner's registered appliance warranties, purchase dates, coverage durations, expiry dates, and digital invoice links.
+- **Annotations:** `{ title: "Get My Appliance Warranties & Repair Bills (Customer)", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Requires Customer OAuth Authentication] Read-only query that retrieves all registered appliance warranties, purchase dates, warranty durations, days remaining, and signed document URLs for the authenticated homeowner. Has no state mutations or side effects. WHEN TO USE: Use when the user asks to view, check, list, or inspect their stored appliances or check which warranties are active or expiring. WHEN NOT TO USE: Do not use to register a new warranty (use register_warranty), edit a warranty (use update_warranty), or delete a warranty (use delete_warranty).`
 - **Inputs:** None *(authenticated via Bearer OAuth access token)*.
 
 #### Tool 9: `get_warranty_upload_ticket`
-- **Description:** Generates a secure pre-signed direct upload ticket for attaching a receipt, bill, or warranty card scan to the customer's digital warranty locker without passing heavy Base64 data through LLM contexts.
-- **Inputs:**
-  - `documentType`: `receipt_copy`, `invoice_copy`, `warranty_card_copy` *(defaults to `receipt_copy`)*.
-  - `fileType`: `image/jpeg`, `image/png`, `image/webp`, `application/pdf` *(required)*.
+- **Annotations:** `{ title: "Get Warranty Receipt Upload URL (Customer)", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }`
+- **Description:** `[Requires Customer OAuth Authentication] Generates an ephemeral pre-signed direct upload ticket and storage path for uploading a receipt, invoice, or warranty card scan directly to private cloud storage without passing heavy binary/Base64 through LLM context. Does not create or mutate database records. WHEN TO USE: Use before calling register_warranty or update_warranty whenever the user provides a document scan or invoice photo to attach. WHEN NOT TO USE: Do not use if updating text metadata without a new document. NEXT STEPS: Upload the binary document to uploadUrl, then pass receiptStoragePath to register_warranty or update_warranty.`
+- **Inputs:** `fileType` *(required: `image/jpeg`, `image/png`, `image/webp`, `application/pdf`)*, `documentType` *(optional: `receipt_copy`, `invoice_copy`, `warranty_card_copy`)*.
 
 #### Tool 10: `register_warranty`
-- **Description:** Registers a new appliance warranty in the customer's Carpenterwala digital vault with extracted bill details and storage path, automatically calculating expiration dates and days remaining.
-- **Inputs:**
-  - `category` *(required)*: Appliance or fixture category.
-  - `applianceName` *(required)*: Brand and model name.
-  - `purchaseDate` *(required)*: Purchase date in `YYYY-MM-DD` format.
-  - `warrantyDurationMonths` *(required)*: Warranty duration in months.
-  - `warrantyStartDate` *(optional)*: Defaults to purchaseDate.
-  - `receiptStoragePath` *(optional)*: Storage path from `get_warranty_upload_ticket`.
-  - `invoiceStoragePath` *(optional)*: Optional invoice storage path.
-  - `warrantyCardStoragePath` *(optional)*: Optional warranty card scan path.
-  - `notes` *(optional)*: Serial numbers, retailer name, or special terms.
+- **Annotations:** `{ title: "Register Appliance Warranty (Customer)", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }`
+- **Description:** `[Requires Customer OAuth Authentication] Creates a new appliance warranty record in the authenticated homeowner's digital locker. Stores category, brand/model, purchase date, duration, and optional receipt storage path, automatically computing expiration date and days remaining. Does not overwrite existing records. WHEN TO USE: Use only when adding a newly purchased appliance, fixture, or furniture to the warranty vault. WHEN NOT TO USE: Do not use to edit an existing warranty (use update_warranty), delete a record (use delete_warranty), or upload raw binary files (use get_warranty_upload_ticket first). NEXT STEPS: Call get_my_warranties to view the registered record alongside existing coverage.`
+- **Inputs:** `category` *(required)*, `applianceName` *(required)*, `purchaseDate` *(required)*, `warrantyDurationMonths` *(required)*, `warrantyStartDate` *(optional)*, `receiptStoragePath` *(optional)*, `invoiceStoragePath` *(optional)*, `warrantyCardStoragePath` *(optional)*, `notes` *(optional)*.
 
 #### Tool 11: `update_warranty`
-- **Description:** Updates or corrects appliance warranty information (e.g. correcting OCR scan errors, updating appliance names, purchase dates, warranty duration, or notes) in the customer's digital warranty locker.
+- **Annotations:** `{ title: "Update Appliance Warranty Details (Customer)", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Requires Customer OAuth Authentication] Performs a partial update (PATCH) on an existing appliance warranty in the customer's digital locker. Only explicitly passed fields are updated; omitted fields are strictly preserved and never overwritten or cleared. Automatically recalculates expiration date and days remaining if dates or duration change. Returns WARRANTY_NOT_FOUND if warrantyId does not exist and FORBIDDEN if the record belongs to another user. WHEN TO USE: Use when an authenticated homeowner wants to edit, correct OCR scan errors, update model names, extend duration, or attach new document scans to an existing warranty. WHEN NOT TO USE: Do not use to register a new appliance (use register_warranty), permanently delete a warranty (use delete_warranty), browse stored warranties (use get_my_warranties), or upload raw files (use get_warranty_upload_ticket first). PREREQUISITES: Requires a valid warrantyId, typically obtained by first calling get_my_warranties.`
 - **Inputs:** `warrantyId` *(required)*, `applianceName`, `category`, `purchaseDate`, `warrantyStartDate`, `warrantyDurationMonths`, `receiptStoragePath`, `invoiceStoragePath`, `warrantyCardStoragePath`, `notes`.
 
 #### Tool 12: `delete_warranty`
-- **Description:** Permanently removes an obsolete, duplicate, or expired appliance warranty record from the customer's digital warranty vault.
+- **Annotations:** `{ title: "Delete Appliance Warranty Record (Customer)", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Requires Customer OAuth Authentication] Permanently and irreversibly removes an appliance warranty record from the authenticated homeowner's digital locker. Destructive action that cannot be undone. Returns WARRANTY_NOT_FOUND if warrantyId does not exist and FORBIDDEN if the record belongs to another user. WHEN TO USE: Use only when the customer explicitly requests deleting an obsolete, duplicate, or expired warranty record. WHEN NOT TO USE: Do not use to modify fields (use update_warranty) or browse stored warranties (use get_my_warranties). PREREQUISITES: Requires a valid warrantyId from get_my_warranties and explicit user confirmation.`
 - **Inputs:** `warrantyId` *(required)*.
 
 #### Tool 13: `get_my_bookings`
-- **Description:** Retrieves the authenticated homeowner's active and historical repair service requests and bookings with assigned technician details.
-- **Inputs:** `status` *(optional: `all`, `pending`, `assigned`, `completed`)*.
+- **Annotations:** `{ title: "Get My Home Repair Bookings & Leads (Customer)", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Requires Customer OAuth Authentication] Read-only query that retrieves all past, pending, active, and completed home repair service bookings for the authenticated homeowner. Returns an array of booking objects containing bookingId, trade, locality, taskDescription, status (pending, contacted, completed, cancelled), scheduledTime, and assigned professional profile details (name, rating, phone). Has no side effects. WHEN TO USE: Use when an authenticated customer asks to view, check, list, or track the status of their service bookings or scheduled repairs. WHEN NOT TO USE: Do not use to book a new service (use book_service_job), cancel a booking (use cancel_service_booking), reschedule a booking (use reschedule_service_booking), or submit a review (use submit_pro_review).`
+- **Inputs:** `status` *(optional: `all`, `pending`, `contacted`, `completed`)*.
 
 #### Tool 14: `book_service_job`
-- **Description:** Directly books a verified technician for home repairs (carpentry, painting, plumbing, electrical) with zero platform commission.
+- **Annotations:** `{ title: "Book Service Professional (Customer Instant Dispatch)", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }`
+- **Description:** `[Requires Customer OAuth Authentication] Creates a confirmed home repair booking in the system for the authenticated customer, automatically pulling their verified name and mobile number from their OAuth session profile. Dispatches the job to nearby verified professionals in the specified trade and locality. Returns the newly created bookingId, assigned technician details, and scheduled status. WHEN TO USE: Use when an authenticated homeowner wants to immediately book a verified carpenter, painter, plumber, or electrician. WHEN NOT TO USE: Do not use for guest/unauthenticated users (use request_service_callback), to cancel or change existing bookings (use cancel_service_booking or reschedule_service_booking), or to view existing bookings (use get_my_bookings). PREREQUISITES: Requires an active Customer OAuth session and customer locality and taskDescription. NEXT STEPS: Provide bookingId to the customer and call get_professional_contact_channel if they wish to call the assigned technician immediately.`
 - **Inputs:** `trade` *(required)*, `locality` *(required)*, `taskDescription` *(required)*, `preferredTime` *(optional)*.
 
 #### Tool 15: `cancel_service_booking`
-- **Description:** Cancels an active home repair booking in the system and returns the assigned service professional's direct contact number with instructions to call them directly so the on-site technician is informed immediately.
+- **Annotations:** `{ title: "Cancel Service Booking & Contact Professional (Customer)", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Requires Customer OAuth Authentication] Destructive action that marks an active service booking as cancelled in the database. Returns confirmation of cancellation along with the assigned professional's direct mobile phone number so the homeowner can call to inform them directly if they are already en route. Preserves booking history for auditing. Returns BOOKING_NOT_FOUND if the bookingId does not exist and FORBIDDEN if the booking belongs to another customer. WHEN TO USE: Use when an authenticated homeowner explicitly requests the cancellation of an active or pending service booking. WHEN NOT TO USE: Do not use if the homeowner only wants to change the date or time (use reschedule_service_booking instead), or to check booking details (use get_my_bookings). PREREQUISITES: Requires a valid bookingId from get_my_bookings and explicit customer confirmation.`
 - **Inputs:** `bookingId` *(required)*, `reason` *(optional)*.
 
 #### Tool 16: `reschedule_service_booking`
-- **Description:** Requests a new preferred date/time for an active home service booking and provides the assigned professional's direct phone number so the homeowner can call to align schedules directly without disrupting on-site work.
+- **Annotations:** `{ title: "Reschedule Service Booking & Contact Professional (Customer)", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Requires Customer OAuth Authentication] Updates the requested schedule (date and time window) for an active booking and provides the assigned professional's direct phone number so the customer can coordinate arrival time directly. Does not cancel or recreate the booking record. Returns BOOKING_NOT_FOUND if bookingId does not exist and FORBIDDEN if the booking belongs to another customer. WHEN TO USE: Use when an authenticated homeowner wants to postpone, advance, or change the service timing of an existing booking. WHEN NOT TO USE: Do not use to cancel a booking (use cancel_service_booking), book a new job (use book_service_job), or view booking status (use get_my_bookings). PREREQUISITES: Requires an existing bookingId and a new preferredTime string.`
 - **Inputs:** `bookingId` *(required)*, `preferredTime` *(required)*, `notes` *(optional)*.
 
 #### Tool 17: `get_professional_contact_channel`
-- **Description:** Retrieves the direct phone number of the assigned professional for an active booking. Enforces Carpenterwala's Phone-First policy: in-app text messaging is disabled because technicians work on active job sites with power tools and cannot safely check screens or be distracted while on duty.
+- **Annotations:** `{ title: "Get Direct Professional Contact Channel (Phone-First Policy)", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Requires Customer OAuth Authentication] Read-only query that retrieves the direct mobile phone number and calling guidelines for the verified professional assigned to an active booking. Explains Carpenterwala's Phone-First policy: in-app chat is disabled because field technicians work on active job sites with high-voltage lines and power tools, requiring urgent communications to happen via direct telephone call. Has no side effects. WHEN TO USE: Use when an authenticated customer needs to speak directly with their assigned technician to provide gate access, discuss directions, or describe urgent repair specifics. WHEN NOT TO USE: Do not use to cancel a booking (use cancel_service_booking) or reschedule (use reschedule_service_booking). PREREQUISITES: Requires a valid bookingId with an assigned service professional.`
 - **Inputs:** `bookingId` *(required)*.
 
 #### Tool 18: `submit_pro_review`
-- **Description:** Submits a verified customer star rating (1-5) and feedback for a service professional after a completed job, publishing it directly to their public profile with a "Verified Hiring" trust badge and recalculating their aggregate rating.
+- **Annotations:** `{ title: "Submit Review for Service Professional (Customer)", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }`
+- **Description:** `[Requires Customer OAuth Authentication] Publishes a customer star rating (1 to 5) and written feedback for a service professional after job completion, updating the professional's aggregate rating and public review count. Requires either bookingId (from which proId is resolved automatically) or proId / proCode. Once submitted, reviews cannot be edited or duplicated for the same booking. Returns confirmation and updated pro rating summary. WHEN TO USE: Use only after a home repair job has been completed and the customer wants to leave feedback or rate the technician's workmanship. WHEN NOT TO USE: Do not use for pending or unfulfilled bookings, to lodge a complaint requiring cancellation (use cancel_service_booking), or to view past bookings (use get_my_bookings). PREREQUISITES: Requires a completed job bookingId or valid proId/proCode, a rating between 1 and 5, and reviewText.`
 - **Inputs:** `rating` *(required)*, `reviewText` *(required)*, `bookingId` *(optional)*, `proId` *(optional)*, `proCode` *(optional)*, `authorName` *(optional)*.
 
 ---
@@ -143,20 +156,24 @@
 ### C. Authenticated Service Professional Tools (4 Tools — Scope: `pro`)
 
 #### Tool 19: `get_my_assigned_jobs`
-- **Description:** Retrieves assigned customer repair leads, active work orders, customer contact details, and scheduled tasks for the logged-in professional.
+- **Annotations:** `{ title: "Get My Assigned Jobs & Customer Leads (Pro Portal)", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Requires Professional OAuth Authentication] Read-only query that retrieves customer leads and service requests dispatched to the authenticated service professional. Returns an array of job records with jobId, customerName, customerPhone, locality, taskDescription, status (pending, contacted, in_progress, completed, cancelled), and timestamp. Can be filtered by status. Has no state mutations. WHEN TO USE: Use when an onboarded, authenticated technician wants to check their lead inbox, view new customer assignments, or review past jobs. WHEN NOT TO USE: Do not use for customer bookings (use get_my_bookings), to update job progress (use update_job_status), or to check onboarding KYC status (use check_onboarding_status).`
 - **Inputs:** `status` *(optional: `all`, `pending`, `contacted`, `completed`)*.
 
 #### Tool 20: `update_job_status`
-- **Description:** Updates the lifecycle state of an assigned job (`contacted`, `in-progress`, `completed`, `cancelled`) with optional completion notes.
+- **Annotations:** `{ title: "Update Assigned Job Status (Pro Portal)", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Requires Professional OAuth Authentication] Updates the workflow state of an assigned job in the database (e.g. marking as contacted, in_progress, completed, or cancelled) with optional completion or follow-up notes. Automatically records the status timestamp. Returns JOB_NOT_FOUND if jobId does not exist and FORBIDDEN if the job is assigned to a different technician. WHEN TO USE: Use when an authenticated professional has phoned the customer (marking "contacted"), arrived on site (marking "in_progress"), or finished the repair (marking "completed"). WHEN NOT TO USE: Do not use to view leads (use get_my_assigned_jobs), toggle availability (use set_my_availability), or for customer cancellations (use cancel_service_booking). PREREQUISITES: Requires a valid jobId and one of the allowed status enums: "contacted", "in_progress", "completed", or "cancelled".`
 - **Inputs:** `jobId` *(required)*, `status` *(required)*, `notes` *(optional)*.
 
 #### Tool 21: `get_my_pro_dashboard`
-- **Description:** Retrieves the logged-in technician's performance dashboard, verified badge status, public profile URL, average customer rating, total leads received, and commission tier (0%).
+- **Annotations:** `{ title: "Get Pro Profile & Performance Dashboard (Pro Portal)", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Requires Professional OAuth Authentication] Read-only query that fetches the authenticated professional's complete profile, KYC verification badge status, aggregate rating (1-5 stars), total reviews, lifetime completed jobs, active lead count, and current availability status (acceptingLeads: true/false). Has no side effects. WHEN TO USE: Use when a technician wants to review their performance metrics, see what customers see on their public profile, or check their lead acceptance state. WHEN NOT TO USE: Do not use to inspect specific customer leads (use get_my_assigned_jobs), update job status (use update_job_status), or change availability (use set_my_availability).`
 - **Inputs:** None *(authenticated via Bearer OAuth access token)*.
 
 #### Tool 22: `set_my_availability`
-- **Description:** Toggles the technician's availability status to start or pause receiving new customer dispatch leads in their service cluster.
-- **Inputs:** `accepting_leads` *(boolean, required)*.
+- **Annotations:** `{ title: "Set Pro Availability / Lead Acceptance (Pro Portal)", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
+- **Description:** `[Requires Professional OAuth Authentication] Toggles the authenticated technician's lead acceptance status in the database. When acceptingLeads is set to true, the technician becomes eligible to receive real-time customer leads in their locality; when false, lead dispatch is paused without affecting existing assigned jobs. Idempotent action. Returns the updated availability state. WHEN TO USE: Use when an authenticated service pro starts their working shift (setting acceptingLeads: true) or takes a break/ends their day (setting acceptingLeads: false). WHEN NOT TO USE: Do not use to update individual job progress (use update_job_status) or to check dashboard stats (use get_my_pro_dashboard). PREREQUISITES: Requires a boolean acceptingLeads parameter.`
+- **Inputs:** `acceptingLeads` *(boolean, required)*.
 
 ---
 
