@@ -50,7 +50,7 @@
 ### A. Public Marketplace & Onboarding Tools (7 Tools — No Auth Required)
 
 #### Tool 1: `start_carpenterwala_onboarding`
-- **Description:** Onboards technicians (carpenters, painters, plumbers, electricians) across India with 0% platform commission. Returns a Dual-Handoff response with an Android mobile magic link (`/v/[token]`), a QR code for desktop camera scanning, and instant login instructions for `carpenterwala.com/pro/login` via Email OTP.
+- **Description:** Initiates the 0% commission onboarding flow for Indian home service technicians (carpenters, painters, plumbers, electricians). Stages a pending onboarding session in the database (valid for 60 minutes) and returns a dual mobile-link/QR-code verification URL (`/v/[token]`) for uploading KYC/trade documents without sending immediate SMS. Enforces sliding 24h limits (max 5 attempts per phone) and rejects email collisions. Use only for new technicians; do not use for repair bookings (`book_service_job`) or status checks (`check_onboarding_status`).
 - **Inputs:** `phone_number` *(required)*, `email` *(required for website login and OTP verification)*, `full_name` *(required)*, `trade` *(required)*, `city` *(required)*, `locality` *(required)*, `pincode` *(optional)*, `experience_years` *(optional)*.
 
 #### Tool 2: `check_onboarding_status`
