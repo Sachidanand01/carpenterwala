@@ -45,9 +45,13 @@ async function isAuthorizedForDocument(request, path, bucket) {
 
   const client = supabaseAdmin || supabase;
 
-  // 2. Check Customer session for warranties (F-02 remediation: eliminate raw phone number bypass)
+  // 2. Check Customer session for warranties (supports customer_otp, customer_session, and OAuth tokens)
   if (path && (path.includes('warranties') || bucket === 'warranties')) {
-    if (decrypted.type === 'customer_otp' || decrypted.type === 'customer_session') {
+    if (
+      decrypted.type === 'customer_otp' ||
+      decrypted.type === 'customer_session' ||
+      (decrypted.type === 'oauth_access_token' && (decrypted.scopes?.includes('customer') || decrypted.role === 'customer' || decrypted.role === 'both'))
+    ) {
       const customerEmail = decrypted.email ? String(decrypted.email).toLowerCase() : '';
       let customerPhone = decrypted.phone ? String(decrypted.phone).trim() : '';
 
@@ -83,8 +87,12 @@ async function isAuthorizedForDocument(request, path, bucket) {
     return false;
   }
 
-  // 3. Check Pro session token (F-02 remediation: verify document belongs to this pro)
-  if (decrypted.type === 'pro_session' || decrypted.type === 'ai_pro_onboarding') {
+  // 3. Check Pro session token (supports pro_session, ai_pro_onboarding, and OAuth tokens)
+  if (
+    decrypted.type === 'pro_session' ||
+    decrypted.type === 'ai_pro_onboarding' ||
+    (decrypted.type === 'oauth_access_token' && (decrypted.scopes?.includes('pro') || decrypted.role === 'pro' || decrypted.role === 'both'))
+  ) {
     const targetProId = decrypted.proId;
 
     if (!targetProId && decrypted.type === 'ai_pro_onboarding') {

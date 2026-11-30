@@ -16,11 +16,17 @@ function getAuthorizedCustomer(request) {
     return { isAdmin: true };
   }
 
-  // 2. Customer token check
+  // 2. Customer token check (supports customer_session, customer_otp, and OAuth access tokens)
   const decrypted = decryptToken(token);
   if (!decrypted) return null;
   if (decrypted.expiresAt && decrypted.expiresAt < Date.now()) return null;
-  if (decrypted.type !== 'customer_session' && decrypted.type !== 'customer_otp') return null;
+
+  const isCustomerType =
+    decrypted.type === 'customer_session' ||
+    decrypted.type === 'customer_otp' ||
+    (decrypted.type === 'oauth_access_token' && (decrypted.scopes?.includes('customer') || decrypted.role === 'customer' || decrypted.role === 'both'));
+
+  if (!isCustomerType) return null;
 
   return decrypted;
 }

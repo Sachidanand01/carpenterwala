@@ -1,19 +1,31 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { supabaseAdmin, supabase } from '@/lib/supabase';
 import { isValidAdminToken } from '@/lib/admin-auth';
+
+function safeCompare(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 function isAuthorized(request) {
   const authHeader = request.headers.get('authorization') || '';
   if (isValidAdminToken(authHeader)) return true;
 
   const adminSecret = request.headers.get('x-admin-secret') || '';
-  if (adminSecret && (adminSecret === process.env.ADMIN_PASSWORD || adminSecret === process.env.SUPABASE_SERVICE_ROLE_KEY)) {
-    return true;
-  }
-
-  // Development bypass if not in production
-  if (process.env.NODE_ENV !== 'production' && adminSecret === 'CarpenterwalaAdmin2026') {
-    return true;
+  if (adminSecret) {
+    if (process.env.ADMIN_PASSWORD && safeCompare(adminSecret, process.env.ADMIN_PASSWORD)) {
+      return true;
+    }
+    if (process.env.SUPABASE_SERVICE_ROLE_KEY && safeCompare(adminSecret, process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+      return true;
+    }
+    if (process.env.NODE_ENV !== 'production' && safeCompare(adminSecret, 'CarpenterwalaAdmin2026')) {
+      return true;
+    }
   }
 
   return false;

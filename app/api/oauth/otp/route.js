@@ -101,7 +101,9 @@ export async function POST(request) {
       const generatedOtp = isTestAccount ? FIXED_TEST_OTP : String(crypto.randomInt(100000, 1000000));
       const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
 
-      console.log(`[OAuth OTP] Generated OTP for ${identifier}: ${generatedOtp}`);
+      if (process.env.NODE_ENV !== 'production') {
+        console.log(`[OAuth OTP Debug] Generated OTP for ${identifier}: ${generatedOtp}`);
+      }
 
       // If email, send transactional email via Resend (skipped for demo test accounts)
       if (!isTestAccount && cleanEmail && process.env.RESEND_API_KEY) {
@@ -214,7 +216,12 @@ export async function POST(request) {
           );
         }
 
-        if (String(decrypted.otp).trim() !== String(otp).trim()) {
+        const expectedOtpBuf = Buffer.from(String(decrypted.otp).trim());
+        const suppliedOtpBuf = Buffer.from(String(otp || '').trim());
+        const isOtpMatch = expectedOtpBuf.length === suppliedOtpBuf.length &&
+                           crypto.timingSafeEqual(expectedOtpBuf, suppliedOtpBuf);
+
+        if (!isOtpMatch) {
           return NextResponse.json(
             { error: 'Incorrect code. Please enter the 6-digit verification code.' },
             { status: 400, headers: CORS_HEADERS }

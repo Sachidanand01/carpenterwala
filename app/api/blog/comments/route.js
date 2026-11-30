@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { checkWindowRateLimit, getClientIp, buildRateLimitHeaders } from '@/lib/rate-limiter';
 
 // GET: Retrieve all comments for a specific blog post (reverse-chronological)
 export async function GET(request) {
@@ -69,6 +70,22 @@ export async function GET(request) {
 // POST: Add a new comment to a blog post
 export async function POST(request) {
   try {
+    const ip = getClientIp(request);
+
+    // Rate limit: Max 5 comments per 15 minutes per IP
+    const rateCheck = checkWindowRateLimit({
+      key: `blog-comment:${ip}`,
+      maxAttempts: 5,
+      windowMs: 15 * 60 * 1000
+    });
+
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'Too many comments submitted. Please wait before posting again.' },
+        { status: 429, headers: buildRateLimitHeaders(rateCheck, 5) }
+      );
+    }
+
     const body = await request.json();
     const { blogSlug, authorName, authorEmail, authorRole, content } = body;
 
@@ -85,9 +102,13 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Invalid author role. Must be either customer or pro.' }, { status: 400 });
     }
 
-    const cleanName = authorName.trim();
-    const cleanEmail = authorEmail.trim().toLowerCase();
-    const cleanContent = content.trim();
+    const cleanName = authorName.trim().slice(0, 100);
+    const cleanEmail = authorEmail.trim().toLowerCase().slice(0, 150);
+    const cleanContent = content.trim().slice(0, 2000);
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
+    }
 
     if (cleanContent.length === 0) {
       return NextResponse.json({ error: 'Comment content cannot be empty.' }, { status: 400 });
@@ -113,18 +134,20 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Failed to save comment to database.' }, { status: 500 });
     }
 
-    // Return the new comment with initialized 0 likes/dislikes
+    // Return the new comment with private email stripped
+    const { author_email, ...safeComment } = newComment;
+
     return NextResponse.json(
       {
         success: true,
         comment: {
-          ...newComment,
+          ...safeComment,
           likes: 0,
           dislikes: 0,
           userReaction: null,
         },
       },
-      { status: 201 }
+      { status: 201, headers: buildRateLimitHeaders(rateCheck, 5) }
     );
   } catch (error) {
     console.error('Error in comments POST route:', error);

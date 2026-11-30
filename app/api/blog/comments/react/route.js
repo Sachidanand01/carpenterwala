@@ -1,9 +1,25 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { checkWindowRateLimit, getClientIp } from '@/lib/rate-limiter';
 
 // POST: Add, toggle, or switch comment reaction (like/dislike)
 export async function POST(request) {
   try {
+    const ip = getClientIp(request);
+
+    // Rate limit: Max 30 reaction toggles per 5 minutes per IP
+    const rateCheck = checkWindowRateLimit({
+      key: `blog-react:${ip}`,
+      maxAttempts: 30,
+      windowMs: 5 * 60 * 1000
+    });
+
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'Too many reactions. Please slow down.' },
+        { status: 429 }
+      );
+    }
     const body = await request.json();
     const { commentId, userEmail, userRole, reactionType } = body;
 

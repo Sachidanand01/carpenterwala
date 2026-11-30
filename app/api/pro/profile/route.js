@@ -24,7 +24,16 @@ function isAuthorizedPro(request, targetProId) {
   const decrypted = decryptToken(token);
   if (!decrypted) return false;
 
-  if (decrypted.type === 'pro_session' && String(decrypted.proId) === String(targetProId)) {
+  // Enforce session expiration
+  if (decrypted.expiresAt && decrypted.expiresAt < Date.now()) {
+    return false;
+  }
+
+  // Support direct pro sessions and OAuth access tokens
+  if (
+    (decrypted.type === 'pro_session' || decrypted.type === 'oauth_access_token') &&
+    (String(decrypted.proId) === String(targetProId) || (decrypted.role === 'pro' && decrypted.scopes?.includes('pro')))
+  ) {
     return true;
   }
   if (decrypted.role === 'admin' || decrypted.type === 'admin_session') {

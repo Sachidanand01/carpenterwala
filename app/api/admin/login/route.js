@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { verifyAdmin2FA } from '@/lib/totp';
 import { checkWindowRateLimit } from '@/lib/rate-limiter';
+import { encryptToken } from '@/lib/crypto';
 
 // POST /api/admin/login
 export async function POST(request) {
@@ -74,13 +75,15 @@ export async function POST(request) {
       }
     }
 
-    // 3. Issue cryptographically signed admin session token
-    const token = crypto
-      .createHash('sha256')
-      .update(password + 'carpenterwala-salt-2026')
-      .digest('hex');
+    // 3. Issue cryptographically signed, expiring admin session token (12-hour TTL)
+    const token = encryptToken({
+      type: 'admin_session',
+      role: 'admin',
+      issuedAt: Date.now(),
+      expiresAt: Date.now() + 12 * 60 * 60 * 1000
+    });
 
-    return NextResponse.json({ success: true, token });
+    return NextResponse.json({ success: true, token, expiresInSeconds: 43200 });
   } catch (err) {
     console.error('Admin login error:', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

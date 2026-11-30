@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { checkWindowRateLimit, getClientIp } from '@/lib/rate-limiter';
 
 // In-memory cache to respect OSM Nominatim rate limits and speed up responses
 const cache = new Map();
@@ -25,6 +26,21 @@ function setCached(key, data) {
 
 export async function GET(request) {
   try {
+    const ip = getClientIp(request);
+
+    // Rate limit: Max 60 address lookups per minute per IP to protect upstream OSM service
+    const rateCheck = checkWindowRateLimit({
+      key: `address-suggest:${ip}`,
+      maxAttempts: 60,
+      windowMs: 60 * 1000
+    });
+
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: 'Rate limit exceeded. Please wait a moment.' },
+        { status: 429 }
+      );
+    }
     const { searchParams } = new URL(request.url);
     const query = searchParams.get('q');
 
