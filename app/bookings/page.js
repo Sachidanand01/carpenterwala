@@ -272,10 +272,15 @@ function RebookModal({ booking, customerName, customerPhone, onClose, onSubmitte
 
 // Custom categories and visual configuration
 const CATEGORIES = [
-  { id: 'Television', label: 'Television', emoji: '📺', color: '#3b82f6' },
+  { id: 'Air Conditioner', label: 'Air Conditioner', emoji: '❄️', color: '#38bdf8' },
+  { id: 'Refrigerator', label: 'Refrigerator', emoji: '🧊', color: '#06b6d4' },
   { id: 'Washing Machine', label: 'Washing Machine', emoji: '🧺', color: '#10b981' },
-  { id: 'Iron Box', label: 'Iron Box', emoji: '🔌', color: '#f59e0b' },
-  { id: 'Phone', label: 'Smartphone / Tablet', emoji: '📱', color: '#8b5cf6' },
+  { id: 'Television', label: 'Television', emoji: '📺', color: '#3b82f6' },
+  { id: 'Water Purifier', label: 'Water Purifier', emoji: '💧', color: '#0284c7' },
+  { id: 'Microwave', label: 'Microwave', emoji: '🍲', color: '#f97316' },
+  { id: 'Geyser', label: 'Geyser / Water Heater', emoji: '♨️', color: '#ef4444' },
+  { id: 'Carpentry & Furniture', label: 'Carpentry & Furniture', emoji: '🪑', color: '#d97706' },
+  { id: 'Electrical', label: 'Electrical & Iron Box', emoji: '🔌', color: '#f59e0b' },
   { id: 'Other', label: 'Other Appliance', emoji: '⚙️', color: '#6b7280' }
 ];
 
@@ -303,6 +308,11 @@ function AddWarrantyModal({ customerPhone, onClose, onSaved }) {
   const [notes, setNotes] = useState('');
   const [disclaimerAgreed, setDisclaimerAgreed] = useState(false);
 
+  // Scanning & Auto-fill states
+  const [scanning, setScanning] = useState(false);
+  const [scanNotice, setScanNotice] = useState('');
+  const [isDragOver, setIsDragOver] = useState(false);
+
   // Storing Base64 document formats
   const [receiptBase64, setReceiptBase64] = useState(null);
   const [receiptMeta, setReceiptMeta] = useState(null); // size, name
@@ -316,6 +326,92 @@ function AddWarrantyModal({ customerPhone, onClose, onSaved }) {
   const [compressing, setCompressing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  // Auto-fill from invoice/warranty document via AI OCR
+  const handleScanDocument = async (file) => {
+    if (!file) return;
+    setError('');
+    setScanNotice('');
+    setScanning(true);
+
+    try {
+      let base64String = '';
+      let fileKb = 0;
+
+      if (file.type && file.type.startsWith('image/')) {
+        const compressed = await compressFile(file);
+        base64String = compressed.base64;
+        fileKb = compressed.sizeKb;
+      } else {
+        base64String = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = reject;
+          r.readAsDataURL(file);
+        });
+        fileKb = Math.round((base64String.length * 3) / 4 / 1024);
+      }
+
+      // Automatically store document as receipt copy
+      setReceiptBase64(base64String);
+      setReceiptMeta({ name: file.name, sizeKb: fileKb });
+
+      // Send to OCR API endpoint
+      const res = await fetch('/api/customer/warranties/ocr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageBase64: base64String,
+          mimeType: file.type || 'image/jpeg'
+        })
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || 'Failed to extract document information.');
+      }
+
+      const extracted = json.data;
+
+      // Pre-fill fields with extracted data
+      if (extracted.appliance_name) {
+        setName(extracted.appliance_name);
+      }
+      if (extracted.category) {
+        setCategory(extracted.category);
+      }
+      if (extracted.purchase_date) {
+        setPurchaseDate(extracted.purchase_date);
+        if (!startDate) setStartDate(extracted.purchase_date);
+      }
+      if (extracted.warranty_start_date) {
+        setStartDate(extracted.warranty_start_date);
+      }
+      if (extracted.warranty_duration_months) {
+        setDuration(String(extracted.warranty_duration_months));
+      }
+
+      const extraNotes = [];
+      if (extracted.serial_number) extraNotes.push(`Serial No: ${extracted.serial_number}`);
+      if (extracted.model_number && !extracted.appliance_name?.toLowerCase().includes(extracted.model_number.toLowerCase())) {
+        extraNotes.push(`Model: ${extracted.model_number}`);
+      }
+      if (extracted.retailer_name) extraNotes.push(`Store: ${extracted.retailer_name}`);
+      if (extracted.invoice_number) extraNotes.push(`Invoice: ${extracted.invoice_number}`);
+
+      if (extraNotes.length > 0) {
+        setNotes(prev => prev ? `${prev} | ${extraNotes.join(' • ')}` : extraNotes.join(' • '));
+      }
+
+      setScanNotice(`✨ Auto-extracted details from "${file.name}"! Please review and adjust below.`);
+      setStep(2); // Seamlessly jump to verification step
+    } catch (err) {
+      console.error('Scan error:', err);
+      setError(typeof err === 'string' ? err : err.message || 'Could not scan document. You can still enter details manually.');
+    } finally {
+      setScanning(false);
+    }
+  };
 
   // Handle local files optimization and cloud storage upload
   const handleFileChange = async (e, type) => {
@@ -451,8 +547,46 @@ function AddWarrantyModal({ customerPhone, onClose, onSaved }) {
     }}>
       <div className="glass animate-fade-in" style={{
         width: '100%', maxWidth: '560px', borderRadius: '20px',
-        boxShadow: '0 25px 65px rgba(0,0,0,0.6)', overflow: 'hidden'
+        boxShadow: '0 25px 65px rgba(0,0,0,0.6)', overflow: 'hidden', position: 'relative'
       }}>
+        {/* Animated OCR Scanning Overlay */}
+        {scanning && (
+          <div style={{
+            position: 'absolute', inset: 0, background: 'rgba(15,23,42,0.92)',
+            zIndex: 100, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+            padding: '2rem', backdropFilter: 'blur(8px)'
+          }}>
+            <style>{`
+              @keyframes ocr-pulse { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.1); opacity: 1; } }
+              @keyframes ocr-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+            `}</style>
+            <div style={{
+              width: '72px', height: '72px', borderRadius: '50%',
+              background: 'linear-gradient(135deg, #3b82f6, #10b981)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: '2.2rem', boxShadow: '0 0 35px rgba(59,130,246,0.5)',
+              marginBottom: '1.25rem', animation: 'ocr-pulse 1.6s infinite ease-in-out'
+            }}>
+              📸
+            </div>
+            <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#f8fafc', marginBottom: '0.4rem', textAlign: 'center' }}>
+              Scanning Document with AI
+            </h3>
+            <p style={{ fontSize: '0.85rem', color: '#94a3b8', textAlign: 'center', maxWidth: '340px', lineHeight: 1.45, margin: 0 }}>
+              Reading appliance name, purchase date, warranty period, and serial numbers...
+            </p>
+            <div style={{
+              width: '200px', height: '5px', background: 'rgba(255,255,255,0.1)',
+              borderRadius: '3px', overflow: 'hidden', marginTop: '1.5rem', position: 'relative'
+            }}>
+              <div style={{
+                position: 'absolute', inset: 0, background: 'linear-gradient(90deg, #3b82f6, #10b981)',
+                animation: 'ocr-bar 1.4s infinite ease-in-out'
+              }} />
+            </div>
+          </div>
+        )}
+
         {/* Header banner */}
         <div style={{
           background: 'linear-gradient(135deg, rgba(59,130,246,0.15), rgba(139,92,246,0.15))',
@@ -488,29 +622,119 @@ function AddWarrantyModal({ customerPhone, onClose, onSaved }) {
             }}>⚠️ {error}</div>
           )}
 
-          {/* STEP 1: Select Category */}
+          {/* STEP 1: Select Category or Fast-Track with Scan */}
           {step === 1 && (
             <div className="animate-fade-in">
-              <label style={{ fontSize: '1rem', fontWeight: 600, display: 'block', marginBottom: '1rem' }}>
+              {/* Scan Card with Mobile Camera & Desktop Drop */}
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, rgba(59,130,246,0.1), rgba(16,185,129,0.1))',
+                  border: isDragOver ? '2px dashed var(--primary)' : '1px dashed rgba(59,130,246,0.4)',
+                  borderRadius: '14px',
+                  padding: '1.25rem',
+                  marginBottom: '1.5rem',
+                  textAlign: 'center',
+                  transition: 'all 0.2s ease'
+                }}
+                onDragOver={e => { e.preventDefault(); setIsDragOver(true); }}
+                onDragLeave={() => setIsDragOver(false)}
+                onDrop={e => {
+                  e.preventDefault();
+                  setIsDragOver(false);
+                  const file = e.dataTransfer?.files?.[0];
+                  if (file) handleScanDocument(file);
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+                  <span style={{ fontSize: '1.3rem' }}>⚡</span>
+                  <strong style={{ fontSize: '0.98rem' }}>Fast-Track: Auto-Fill by Scanning</strong>
+                </div>
+                <p style={{ fontSize: '0.82rem', opacity: 0.75, margin: '0 0 1rem 0' }}>
+                  Snap a photo or drop your invoice/receipt. Our AI instantly extracts appliance details, dates & warranty duration.
+                </p>
+
+                <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                  {/* Mobile Camera Native Capture */}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    id="ocr-camera-input"
+                    style={{ display: 'none' }}
+                    onChange={e => {
+                      const file = e.target.files?.[0];
+                      if (file) handleScanDocument(file);
+                    }}
+                  />
+                  <label
+                    htmlFor="ocr-camera-input"
+                    className="btn btn-primary"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      padding: '0.55rem 1.1rem',
+                      fontSize: '0.85rem',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <span>📷</span> Snap Photo (Camera)
+                  </label>
+
+                  {/* Desktop / Gallery File Upload */}
+                  <input
+                    type="file"
+                    accept="image/*,application/pdf"
+                    id="ocr-file-input"
+                    style={{ display: 'none' }}
+                    onChange={e => {
+                      const file = e.target.files?.[0];
+                      if (file) handleScanDocument(file);
+                    }}
+                  />
+                  <label
+                    htmlFor="ocr-file-input"
+                    className="btn btn-secondary"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      padding: '0.55rem 1.1rem',
+                      fontSize: '0.85rem',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <span>📂</span> Upload Invoice / Bill
+                  </label>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', margin: '1.25rem 0 1rem', opacity: 0.5, fontSize: '0.75rem' }}>
+                <div style={{ flex: 1, height: '1px', background: 'var(--glass-border)' }} />
+                <span>OR SELECT CATEGORY MANUALLY</span>
+                <div style={{ flex: 1, height: '1px', background: 'var(--glass-border)' }} />
+              </div>
+
+              <label style={{ fontSize: '0.92rem', fontWeight: 600, display: 'block', marginBottom: '0.75rem' }}>
                 Select Appliance Category:
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.85rem' }}>
                 {CATEGORIES.map(cat => {
                   const selected = category === cat.id;
                   return (
                     <button key={cat.id} type="button"
                       onClick={() => { setCategory(cat.id); setError(''); }}
                       style={{
-                        padding: '1.5rem 1rem', borderRadius: '12px',
+                        padding: '1.2rem 1rem', borderRadius: '12px',
                         border: selected ? `2px solid var(--primary)` : '1px solid var(--glass-border)',
                         background: selected ? 'rgba(59,130,246,0.12)' : 'rgba(255,255,255,0.03)',
                         color: 'var(--foreground)', cursor: 'pointer', textAlign: 'center',
                         transition: 'transform 0.15s, border-color 0.15s',
                         transform: selected ? 'scale(1.02)' : 'none',
-                        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem'
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.4rem'
                       }}>
-                      <span style={{ fontSize: '2.5rem' }}>{cat.emoji}</span>
-                      <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>{cat.label}</span>
+                      <span style={{ fontSize: '2.2rem' }}>{cat.emoji}</span>
+                      <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>{cat.label}</span>
                     </button>
                   );
                 })}
@@ -518,9 +742,63 @@ function AddWarrantyModal({ customerPhone, onClose, onSaved }) {
             </div>
           )}
 
-          {/* STEP 2: Details */}
+          {/* STEP 2: Details & Review */}
           {step === 2 && (
             <div className="flex flex-col gap-4 animate-fade-in">
+              {scanNotice && (
+                <div style={{
+                  background: 'rgba(16,185,129,0.12)',
+                  border: '1px solid rgba(16,185,129,0.35)',
+                  color: '#34d399',
+                  padding: '0.75rem 1rem',
+                  borderRadius: '10px',
+                  fontSize: '0.86rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.5rem'
+                }}>
+                  <span>{scanNotice}</span>
+                  <button
+                    type="button"
+                    onClick={() => setScanNotice('')}
+                    style={{ background: 'none', border: 'none', color: '#34d399', cursor: 'pointer', fontSize: '1.1rem' }}
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.85rem', opacity: 0.7 }}>
+                  Category: <strong style={{ color: 'var(--foreground)' }}>{category || 'Not specified'}</strong>
+                </span>
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  id="ocr-rescan-input"
+                  style={{ display: 'none' }}
+                  onChange={e => {
+                    const file = e.target.files?.[0];
+                    if (file) handleScanDocument(file);
+                  }}
+                />
+                <label
+                  htmlFor="ocr-rescan-input"
+                  style={{
+                    fontSize: '0.78rem',
+                    color: 'var(--primary)',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    textDecoration: 'underline'
+                  }}
+                >
+                  ⚡ Scan document to auto-fill
+                </label>
+              </div>
+
               <div className="flex flex-col gap-1">
                 <label style={{ fontSize: '0.88rem', fontWeight: 500, opacity: 0.8 }}>Appliance Name / Model <span style={{ color: 'var(--primary)' }}>*</span></label>
                 <input type="text" placeholder="e.g. LG 8Kg Front Load, Apple iPhone 15 Pro"
@@ -680,7 +958,7 @@ function AddWarrantyModal({ customerPhone, onClose, onSaved }) {
                   <li><strong>Personal Backup:</strong> These uploaded documents are stored purely for your convenient reference to read/download in the future.</li>
                   <li><strong>No Service Liability:</strong> Carpenterwala only stores this data securely. We are not liable or responsible for maintaining structural data backups or document validity.</li>
                   <li><strong>100% Account Restriction:</strong> All uploaded copies are fully private, strictly restricted to your logged-in customer account, and are **absolutely never** shared with handymen or any third parties.</li>
-                  <li><strong>Smart Reminders:</strong> We will evaluate your warranty details and dispatch automated reminder alerts before your appliance's coverage expires!</li>
+                  <li><strong>Smart Reminders:</strong> We will evaluate your warranty details and dispatch automated reminder alerts before your appliance&apos;s coverage expires!</li>
                 </ul>
               </div>
 

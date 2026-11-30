@@ -112,7 +112,7 @@ async function runTests() {
 
   // Test 5: Tool Count and Schema Registry
   console.log('\n5. Tool Registry Integrity:');
-  assert(MCP_TOOLS.length === 22, 'MCP_TOOLS registry contains exactly 22 tools', `Actual: ${MCP_TOOLS.length}`);
+  assert(MCP_TOOLS.length === 23, 'MCP_TOOLS registry contains exactly 23 tools', `Actual: ${MCP_TOOLS.length}`);
 
   const toolNames = MCP_TOOLS.map(t => t.name);
   const expectedTools = [
@@ -124,6 +124,7 @@ async function runTests() {
     'request_service_callback',
     'get_my_warranties',
     'get_warranty_upload_ticket',
+    'ocr_warranty_document',
     'register_warranty',
     'update_warranty',
     'delete_warranty',
@@ -166,6 +167,10 @@ async function runTests() {
   assert(unauthBookings.success === false, 'get_my_bookings fails without auth');
   assert(unauthBookings.error === 'AUTH_REQUIRED', 'get_my_bookings returns AUTH_REQUIRED');
 
+  const unauthOcr = await executeTool('ocr_warranty_document', { imageBase64: 'test' }, { ip: '127.0.0.1', auth: null });
+  assert(unauthOcr.success === false, 'ocr_warranty_document fails without auth');
+  assert(unauthOcr.error === 'AUTH_REQUIRED', 'ocr_warranty_document returns AUTH_REQUIRED');
+
   // Customer Tool Execution With Valid Customer Token (phone with real test warranty: 6459509506)
   const customerAuth = { phone: '6459509506', role: 'customer' };
   const customerWarranties = await executeTool('get_my_warranties', {}, { ip: '127.0.0.1', auth: customerAuth });
@@ -181,6 +186,10 @@ async function runTests() {
 
   const customerBookings = await executeTool('get_my_bookings', {}, { ip: '127.0.0.1', auth: customerAuth });
   assert(customerBookings.success === true, 'get_my_bookings succeeds with customer auth', JSON.stringify(customerBookings));
+
+  const customerOcr = await executeTool('ocr_warranty_document', { imageBase64: 'data:image/jpeg;base64,1234' }, { ip: '127.0.0.1', auth: customerAuth });
+  assert(customerOcr.success === true, 'ocr_warranty_document succeeds with customer auth', JSON.stringify(customerOcr));
+  assert(Boolean(customerOcr.extracted), 'ocr_warranty_document returns extracted fields');
 
   // Customer Direct Booking
   const bookingRes = await executeTool('book_service_job', {

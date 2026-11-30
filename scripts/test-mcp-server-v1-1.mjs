@@ -69,7 +69,7 @@ async function runSuite() {
   assert(discovery.protocolVersion === DEFAULT_PROTOCOL_VERSION, `Protocol version is ${DEFAULT_PROTOCOL_VERSION}`);
   assert(Array.isArray(discovery.supportedProtocolVersions) && discovery.supportedProtocolVersions.length === 5, 'Advertises 5 supported protocol versions');
   assert(discovery.server?.version === '1.1.0', 'Server version is 1.1.0');
-  assert(discovery.toolsCount === 22, 'toolsCount is exactly 22');
+  assert(discovery.toolsCount === 23, 'toolsCount is exactly 23');
   assert(discovery.resourcesCount === 4, 'resourcesCount is exactly 4');
   assert(discovery.promptsCount === 3, 'promptsCount is exactly 3');
   assert(discovery.capabilities?.resources !== undefined, 'Capabilities include resources');
@@ -171,7 +171,7 @@ async function runSuite() {
     })
   });
   const toolsRes = await (await mcpPost(toolsReq)).json();
-  assert(toolsRes.result?.tools?.length === 22, 'tools/list returns all 22 registered tools');
+  assert(toolsRes.result?.tools?.length === 23, 'tools/list returns all 23 registered tools');
 
   const callReq = new Request('https://carpenterwala.com/api/mcp', {
     method: 'POST',
