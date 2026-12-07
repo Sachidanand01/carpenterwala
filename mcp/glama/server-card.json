@@ -27,7 +27,7 @@
       "customer": "Access appliance warranties and repair bookings",
       "pro": "Access assigned leads and job management"
     },
-    "notes": "Public discovery and marketplace inquiry tools require no authentication. Customer and Pro authenticated tools require OAuth 2.1 Authorization Code grant with PKCE (S256) via mobile OTP."
+    "notes": "Public discovery and marketplace inquiry tools require no authentication. Customer and Pro authenticated tools require OAuth 2.1 Authorization Code grant with PKCE (S256) via Email OTP or registered Indian mobile identifier."
   },
   "capabilities": {
     "tools": {
@@ -74,6 +74,10 @@
     {
       "name": "get_warranty_upload_ticket",
       "title": "Get Warranty Receipt Upload URL (Customer Auth)"
+    },
+    {
+      "name": "ocr_warranty_document",
+      "title": "OCR Scan Warranty Document or Invoice (Customer Auth)"
     },
     {
       "name": "register_warranty",

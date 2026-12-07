@@ -33,7 +33,7 @@ export const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, DELETE, HEAD, OPTIONS',
   'Access-Control-Allow-Headers':
-    'Content-Type, Accept, Authorization, x-api-key, mcp-session-id, Mcp-Session-Id, Last-Event-ID, X-Requested-With, OpenAI-Conversation-Id, OpenAI-Ephemeral-User-Id, X-OpenAI-Client-User-Agent',
+    'Content-Type, Accept, Authorization, x-api-key, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID, X-Requested-With, OpenAI-Conversation-Id, OpenAI-Ephemeral-User-Id, X-OpenAI-Client-User-Agent',
   'Access-Control-Expose-Headers':
     'Content-Type, mcp-session-id, Mcp-Session-Id, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After',
   'Access-Control-Max-Age': '86400'
@@ -93,6 +93,24 @@ function getClientContext(request) {
 
 function getSessionId(request) {
   return request.headers.get('mcp-session-id') || request.headers.get('Mcp-Session-Id') || crypto.randomUUID();
+}
+
+function buildToolAuthResult(result, scope, requestOrigin) {
+  const error = result.error === 'INSUFFICIENT_SCOPE' ? 'insufficient_scope' : 'invalid_token';
+  const message = error === 'insufficient_scope' ? result.message : 'Connect your Carpenterwala account to continue.';
+  const origin = process.env.NODE_ENV === 'production' ? 'https://carpenterwala.com' : requestOrigin;
+  const metadata = `${origin}/.well-known/oauth-protected-resource`;
+
+  return {
+    content: [{ type: 'text', text: message }],
+    structuredContent: result,
+    isError: true,
+    _meta: {
+      'mcp/www_authenticate': [
+        `Bearer resource_metadata="${metadata}", scope="${scope}", error="${error}", error_description="${message}"`
+      ]
+    }
+  };
 }
 
 // GET /api/mcp — Server discovery or SSE stream
@@ -277,6 +295,12 @@ export async function POST(request) {
 
           try {
             const toolResult = await executeTool(toolName, toolArgs, context);
+            if (toolResult?.error === 'AUTH_REQUIRED' || toolResult?.error === 'INSUFFICIENT_SCOPE') {
+              const scope = MCP_TOOLS.find(({ name }) => name === toolName)?.authScope;
+              if (scope) {
+                return { jsonrpc: '2.0', id: rpcId, result: buildToolAuthResult(toolResult, scope, context.origin) };
+              }
+            }
             const contentBlocks = [
               {
                 type: 'text',

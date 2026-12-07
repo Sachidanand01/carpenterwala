@@ -38,7 +38,9 @@
 | **OAuth Dynamic Client Registration (RFC 7591)** | `https://carpenterwala.com/api/oauth/register` |
 | **OAuth Grant & Proof** | Authorization Code Grant with PKCE (`code_challenge_method: S256`) |
 | **OAuth Scopes** | `customer` (Appliance warranties & repair bookings), `pro` (Technician jobs & availability) |
-| **User Authentication Method** | 10-Digit Indian Mobile Number + Instant SMS OTP (Zero password friction) |
+| **User Authentication Method** | Passwordless 6-Digit Email OTP (or 10-Digit Indian Mobile identifier) via OAuth 2.1 + PKCE (S256) |
+| **Privacy Policy URL** | `https://carpenterwala.com/privacy` (Explicitly covers MCP/AI connectors, OAuth 2.1, Gemini Vision OCR & sub-processors) |
+| **Terms of Service URL** | `https://carpenterwala.com/terms` (0% commission direct-pay, AI/MCP connector & Warranty Locker terms) |
 | **Context & LLM Documentation** | `https://carpenterwala.com/llms.txt` and `https://carpenterwala.com/llms-full.txt` |
 | **CORS Policy** | Fully enabled (`Access-Control-Allow-Origin: *`, `Methods: GET, POST, DELETE, HEAD, OPTIONS`) |
 | **Rate Limiting** | Max 60 requests/hr per IP; max 5 onboarding sessions/24h per mobile number |
