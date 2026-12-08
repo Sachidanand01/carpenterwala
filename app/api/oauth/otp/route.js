@@ -306,6 +306,19 @@ export async function POST(request) {
         console.warn('[OAuth] DB lookup non-critical warning:', dbErr.message);
       }
 
+      // Narrow granted OAuth scopes to match the user's verified account role
+      const requestedScopes = Array.isArray(scopes)
+        ? scopes.filter(s => s === 'customer' || s === 'pro')
+        : [];
+      let grantedScopes;
+      if (role === 'customer') {
+        grantedScopes = ['customer'];
+      } else if (role === 'pro') {
+        grantedScopes = ['pro'];
+      } else {
+        grantedScopes = requestedScopes.length > 0 ? requestedScopes : ['customer', 'pro'];
+      }
+
       // Mint Authorization Code
       const code = createAuthorizationCode({
         email: cleanEmail,
@@ -316,7 +329,7 @@ export async function POST(request) {
         redirectUri: redirectUri || '',
         codeChallenge: codeChallenge || '',
         codeChallengeMethod: codeChallengeMethod || 'S256',
-        scopes: Array.isArray(scopes) ? scopes : ['customer']
+        scopes: grantedScopes
       });
 
       return NextResponse.json({

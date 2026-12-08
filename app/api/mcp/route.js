@@ -95,6 +95,41 @@ function getSessionId(request) {
   return request.headers.get('mcp-session-id') || request.headers.get('Mcp-Session-Id') || crypto.randomUUID();
 }
 
+/**
+ * Filters advertised MCP tools based on the authenticated user's verified role.
+ * - Unauthenticated requests (directory crawlers, OAuth discovery, public users) see all tools.
+ * - Customer-only sessions see Public + Customer tools (Pro Portal tools hidden).
+ * - Pro-only sessions see Public + Pro Portal tools (Customer Portal tools hidden).
+ * - Dual-role ('both') sessions see all tools.
+ */
+export function getToolsForContext(auth) {
+  const role = auth?.role;
+  if (role === 'customer') {
+    return MCP_TOOLS.filter(tool => tool.authScope !== 'pro');
+  }
+  if (role === 'pro') {
+    return MCP_TOOLS.filter(tool => tool.authScope !== 'customer');
+  }
+  return MCP_TOOLS;
+}
+
+/**
+ * Builds role-aware MCP server instructions returned during `initialize`.
+ */
+function buildInitializeInstructions(auth) {
+  const role = auth?.role;
+  if (role === 'customer') {
+    return 'Authenticated session role: CUSTOMER. Use customer tools (get_my_bookings, book_service_job, cancel_service_booking, reschedule_service_booking, get_professional_contact_channel, submit_pro_review, get_my_warranties, register_warranty, update_warranty, delete_warranty, ocr_warranty_document) and public tools. Never call Pro Portal tools (get_my_assigned_jobs, update_job_status, get_my_pro_dashboard, set_my_availability).';
+  }
+  if (role === 'pro') {
+    return 'Authenticated session role: SERVICE PROFESSIONAL (PRO). Use Pro Portal tools (get_my_assigned_jobs, update_job_status, get_my_pro_dashboard, set_my_availability) and public tools. Never call Customer Portal tools (get_my_bookings, book_service_job, get_my_warranties, register_warranty, etc.).';
+  }
+  if (role === 'both') {
+    return 'Authenticated session role: BOTH (Customer and Service Professional). Use Customer tools (e.g. get_my_bookings, get_my_warranties) when the user asks about personal home repairs or appliances, and Pro Portal tools (e.g. get_my_assigned_jobs, get_my_pro_dashboard) when they ask about assigned customer leads or technician availability.';
+  }
+  return 'Public tools require no authentication. Customer tools (get_my_bookings, get_my_warranties, etc.) are strictly for Homeowners/Customers, while Pro Portal tools (get_my_assigned_jobs, update_job_status, get_my_pro_dashboard, set_my_availability) are strictly for Service Professionals.';
+}
+
 function buildToolAuthResult(result, scope, requestOrigin) {
   const error = result.error === 'INSUFFICIENT_SCOPE' ? 'insufficient_scope' : 'invalid_token';
   const message = error === 'insufficient_scope' ? result.message : 'Connect your Carpenterwala account to continue.';
@@ -258,7 +293,8 @@ export async function POST(request) {
             result: {
               protocolVersion: negotiatedVersion,
               capabilities: SERVER_CAPABILITIES,
-              serverInfo: SERVER_INFO
+              serverInfo: SERVER_INFO,
+              instructions: buildInitializeInstructions(context.auth)
             }
           };
         }
@@ -276,7 +312,7 @@ export async function POST(request) {
             jsonrpc: '2.0',
             id: rpcId,
             result: {
-              tools: MCP_TOOLS
+              tools: getToolsForContext(context.auth)
             }
           };
         }
@@ -315,13 +351,17 @@ export async function POST(request) {
               });
             }
 
+            const isRoleMismatch =
+              toolResult?.error === 'PRO_ROLE_REQUIRED' ||
+              toolResult?.error === 'CUSTOMER_ROLE_REQUIRED';
+
             return {
               jsonrpc: '2.0',
               id: rpcId,
               result: {
                 content: contentBlocks,
                 structuredContent: typeof toolResult === 'object' && toolResult !== null ? toolResult : undefined,
-                isError: false
+                isError: isRoleMismatch
               }
             };
           } catch (toolErr) {

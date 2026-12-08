@@ -213,6 +213,17 @@ async function runTests() {
 
   // Pro tool called with verified pro in database (Syed Nowman, ID 9, CW-RSN3, phone 9901122941)
   const proAuth = { phone: '9901122941', role: 'pro', proId: 9 };
+
+  // Customer tools called with pro-only role must be blocked with CUSTOMER_ROLE_REQUIRED
+  const proCallingCustomerBookings = await executeTool('get_my_bookings', {}, { ip: '127.0.0.1', auth: proAuth });
+  assert(proCallingCustomerBookings.success === false, 'Customer get_my_bookings rejects pro-only role');
+  assert(proCallingCustomerBookings.error === 'CUSTOMER_ROLE_REQUIRED', 'Customer get_my_bookings returns CUSTOMER_ROLE_REQUIRED');
+  assert(Array.isArray(proCallingCustomerBookings.suggestedTools) && proCallingCustomerBookings.suggestedTools.includes('get_my_assigned_jobs'), 'Suggests get_my_assigned_jobs when pro calls get_my_bookings');
+
+  const proCallingCustomerWarranties = await executeTool('get_my_warranties', {}, { ip: '127.0.0.1', auth: proAuth });
+  assert(proCallingCustomerWarranties.success === false, 'Customer get_my_warranties rejects pro-only role');
+  assert(proCallingCustomerWarranties.error === 'CUSTOMER_ROLE_REQUIRED', 'Customer get_my_warranties returns CUSTOMER_ROLE_REQUIRED');
+
   const proAssigned = await executeTool('get_my_assigned_jobs', {}, { ip: '127.0.0.1', auth: proAuth });
   assert(proAssigned.success === true, 'get_my_assigned_jobs succeeds with pro auth', JSON.stringify(proAssigned));
 

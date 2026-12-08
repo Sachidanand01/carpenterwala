@@ -37,6 +37,7 @@ const {
 } = await import('../app/api/mcp/route.js');
 const { MCP_RESOURCES, MCP_PROMPTS } = await import('../lib/mcp/resources-and-prompts.js');
 const { MCP_TOOLS } = await import('../lib/mcp/tool-definitions.js');
+const { createOAuthAccessToken } = await import('../lib/oauth.js');
 
 let passed = 0;
 let failed = 0;
@@ -267,6 +268,92 @@ async function runSuite() {
   });
   const invalidMethodRes = await (await mcpPost(invalidMethodReq)).json();
   assert(invalidMethodRes.error?.code === -32601, 'Returns -32601 for unsupported method');
+
+  // Test 10: Role-Based Tool Filtering & Cross-Role Isolation
+  console.log('\n10. Role-Based Tool Filtering & Cross-Role Isolation:');
+  const customerToken = createOAuthAccessToken({
+    email: 'test.customer@carpenterwala.com',
+    phone: '9800000001',
+    role: 'customer',
+    clientId: 'chatgpt',
+    scopes: ['customer']
+  });
+  const proToken = createOAuthAccessToken({
+    email: 'test.pro@carpenterwala.com',
+    phone: '9800000002',
+    role: 'pro',
+    proId: 9,
+    clientId: 'chatgpt',
+    scopes: ['pro']
+  });
+  const bothToken = createOAuthAccessToken({
+    email: 'dual@carpenterwala.com',
+    phone: '9800000003',
+    role: 'both',
+    proId: 9,
+    clientId: 'chatgpt',
+    scopes: ['customer', 'pro']
+  });
+
+  // 10a. Customer tools/list hides all Pro Portal tools
+  const custListRes = await (await mcpPost(new Request('https://carpenterwala.com/api/mcp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${customerToken}` },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 201, method: 'tools/list' })
+  }))).json();
+  const custToolNames = (custListRes.result?.tools || []).map(t => t.name);
+  assert(custToolNames.length === 19, 'Customer tools/list returns 19 tools (7 public + 12 customer)', `Actual: ${custToolNames.length}`);
+  assert(custToolNames.includes('get_my_bookings'), 'Customer tools/list includes get_my_bookings');
+  assert(!custToolNames.includes('get_my_assigned_jobs'), 'Customer tools/list hides get_my_assigned_jobs');
+  assert(!custToolNames.includes('set_my_availability'), 'Customer tools/list hides set_my_availability');
+
+  // 10b. Pro tools/list hides all Customer Portal tools
+  const proListRes = await (await mcpPost(new Request('https://carpenterwala.com/api/mcp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${proToken}` },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 202, method: 'tools/list' })
+  }))).json();
+  const proToolNames = (proListRes.result?.tools || []).map(t => t.name);
+  assert(proToolNames.length === 11, 'Pro tools/list returns 11 tools (7 public + 4 pro)', `Actual: ${proToolNames.length}`);
+  assert(proToolNames.includes('get_my_assigned_jobs'), 'Pro tools/list includes get_my_assigned_jobs');
+  assert(!proToolNames.includes('get_my_bookings'), 'Pro tools/list hides get_my_bookings');
+  assert(!proToolNames.includes('get_my_warranties'), 'Pro tools/list hides get_my_warranties');
+
+  // 10c. Dual-role ('both') tools/list exposes all 23 tools
+  const bothListRes = await (await mcpPost(new Request('https://carpenterwala.com/api/mcp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bothToken}` },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 203, method: 'tools/list' })
+  }))).json();
+  assert(bothListRes.result?.tools?.length === 23, 'Dual-role tools/list returns all 23 tools');
+
+  // 10d. initialize returns role-specific instructions
+  const proInitRes = await (await mcpPost(new Request('https://carpenterwala.com/api/mcp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${proToken}` },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 204, method: 'initialize', params: { protocolVersion: '2025-11-25' } })
+  }))).json();
+  assert(proInitRes.result?.instructions?.includes('SERVICE PROFESSIONAL (PRO)'), 'initialize returns Pro role instructions for Pro token');
+
+  // 10e. Cross-role runtime enforcement (Pro calling get_my_bookings -> CUSTOMER_ROLE_REQUIRED & isError: true)
+  const proCallsCustRes = await (await mcpPost(new Request('https://carpenterwala.com/api/mcp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${proToken}` },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 205, method: 'tools/call', params: { name: 'get_my_bookings', arguments: {} } })
+  }))).json();
+  assert(proCallsCustRes.result?.isError === true, 'Pro calling get_my_bookings returns isError: true');
+  assert(proCallsCustRes.result?.structuredContent?.error === 'CUSTOMER_ROLE_REQUIRED', 'Pro calling get_my_bookings returns CUSTOMER_ROLE_REQUIRED');
+  assert(!proCallsCustRes.result?._meta?.['mcp/www_authenticate'], 'Pro role mismatch does not trigger OAuth reconnect loop');
+
+  // 10f. Cross-role runtime enforcement (Customer calling get_my_assigned_jobs -> PRO_ROLE_REQUIRED & isError: true)
+  const custCallsProRes = await (await mcpPost(new Request('https://carpenterwala.com/api/mcp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${customerToken}` },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 206, method: 'tools/call', params: { name: 'get_my_assigned_jobs', arguments: {} } })
+  }))).json();
+  assert(custCallsProRes.result?.isError === true, 'Customer calling get_my_assigned_jobs returns isError: true');
+  assert(custCallsProRes.result?.structuredContent?.error === 'PRO_ROLE_REQUIRED', 'Customer calling get_my_assigned_jobs returns PRO_ROLE_REQUIRED');
+  assert(!custCallsProRes.result?._meta?.['mcp/www_authenticate'], 'Customer role mismatch does not trigger OAuth reconnect loop');
 
   console.log('\n========================================');
   console.log(`TOTAL: ${passed + failed} | PASSED: ${passed} | FAILED: ${failed}`);
