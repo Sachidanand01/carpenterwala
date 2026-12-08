@@ -9,12 +9,12 @@ This folder maintains configuration for the [OpenAI Developer Plugins & MCP Dire
 
 ## Files
 - `plugin.json`: Root manifest with `displayName` (<= 30 chars), `shortDescription` (<= 30 chars), and `com.openai` extension.
-- `mcp.json`: Declares the remote HTTP MCP server mapping.
+- `mcp.json`: Declares the remote Streamable HTTP (`streamable-http`) MCP server mapping per Agent Plugins 1.0.0 schema.
 - `skills/`:
   - `home-repair-diagnosis/SKILL.md` (Home repair diagnosis and labor rate cards)
   - `pro-onboarding/SKILL.md` (0% commission pro onboarding workflow)
   - `warranty-locker/SKILL.md` (Appliance warranty tracking and photo receipt uploads)
-- `assets/icon.svg`: Vector icon.
+- `assets/icon.png`: 512x512 PNG plugin icon preserving the original Carpenterwala artwork.
 
 ## Packaging
 To build the `.zip` archive required for upload to OpenAI:

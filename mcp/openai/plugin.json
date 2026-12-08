@@ -4,26 +4,28 @@
   "version": "1.1.0",
   "description": "Pan-India 0% commission home services and digital warranty locker for carpentry, painting, plumbing, and electrical repairs.",
   "author": {
-    "name": "Sachidanand Singh",
+    "name": "Carpenterwala",
     "email": "contact@carpenterwala.com",
     "url": "https://carpenterwala.com"
   },
   "homepage": "https://carpenterwala.com",
   "repository": "https://github.com/Sachidanand01/carpenterwala",
   "license": "MIT",
-  "icon": "./assets/icon.svg",
+  "icon": "./assets/icon.png",
   "mcpServers": "./mcp.json",
   "skills": "./skills/",
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Carpenterwala",
-        "shortDescription": "Home repairs & rate cards",
-        "longDescription": "Verified Bangalore home repair labor rate cards, background-checked carpenters, painters, plumbers, and electricians with 0% platform commission, plus digital warranty locker.",
+        "shortDescription": "Home services and estimates",
+        "longDescription": "Find verified home-service professionals in Pan India, get labor rates and painting estimates, manage bookings and warranties, and track assigned jobs as a service professional.",
         "developerName": "Carpenterwala",
-        "category": "Home & Lifestyle",
-        "capabilities": ["Interactive"],
-        "defaultPrompt": "Find verified carpenters near me or check standard Bangalore carpentry labor rates"
+        "category": "Business & Operations",
+        "capabilities": [
+          "Interactive"
+        ],
+        "defaultPrompt": "What's the Bengaluru labor rate for repairing a kitchen cabinet hinge?"
       }
     }
   }

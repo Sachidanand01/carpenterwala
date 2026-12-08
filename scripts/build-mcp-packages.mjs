@@ -61,9 +61,17 @@ const openaiDir = join(MCP_DIR, 'openai');
 const targetZip = join(DEPLOY_DIR, 'carpenterwala-openai-plugin.zip');
 
 try {
-  // Use PowerShell Compress-Archive without progress bar to avoid console buffer warnings
-  const cmd = `powershell -NoProfile -Command "$ProgressPreference = 'SilentlyContinue'; Set-Location '${openaiDir}'; Compress-Archive -Path * -DestinationPath '${targetZip}' -Force"`;
-  execSync(cmd, { stdio: 'inherit' });
+  // Package only portable public plugin artifacts with POSIX forward-slash paths (excludes README.md, svg drafts, and any private bindings)
+  const psScript = [
+    "Add-Type -AssemblyName System.IO.Compression",
+    "Add-Type -AssemblyName System.IO.Compression.FileSystem",
+    `$src = '${openaiDir}'`,
+    `$dst = '${targetZip}'`,
+    "if (Test-Path $dst) { Remove-Item $dst -Force }",
+    "$zip = [System.IO.Compression.ZipFile]::Open($dst, [System.IO.Compression.ZipArchiveMode]::Create)",
+    "try { $files = @('plugin.json', 'mcp.json', 'assets/icon.png') + (Get-ChildItem -Path (Join-Path $src 'skills') -Recurse -File | ForEach-Object { $_.FullName.Substring($src.Length + 1).Replace('\\', '/') }); foreach ($rel in $files) { $full = Join-Path $src ($rel.Replace('/', '\\')); [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $full, $rel, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null } } finally { $zip.Dispose() }"
+  ].join('; ');
+  execSync(`powershell -NoProfile -Command "${psScript.replace(/"/g, '\\"')}"`, { stdio: 'inherit' });
   console.log(`   ✅ deploy/carpenterwala-openai-plugin.zip successfully generated`);
 } catch (err) {
   console.error('   ❌ Failed to package OpenAI plugin:', err.message);

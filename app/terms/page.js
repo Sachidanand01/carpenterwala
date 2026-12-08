@@ -26,7 +26,7 @@ const sections = [
     id: "payments",
     title: "3. Direct Peer-to-Peer Payments & Invoices",
     content:
-      "Carpenterwala charges zero (0%) platform commission and does not process online prepayments, hold customer escrow, or collect platform fees on trade labor. Customers agree on the final work scope directly with the independent Professional and settle payment directly via Cash or UPI (Google Pay, PhonePe, Paytm) upon inspecting the completed job. Because payments are settled directly between Customer and Professional, Carpenterwala does not issue corporate GST labor invoices on behalf of independent technicians. Standard labor rate cards and online cost calculators are transparent benchmark estimates only and exclude hardware or raw materials unless agreed directly with the Professional."
+      "Carpenterwala charges zero (0%) platform commission and does not process online prepayments, hold customer escrow, or collect platform fees on trade labor. Customers agree on the final work scope directly with the independent Professional and settle payment directly via Cash, UPI (Google Pay, PhonePe, Paytm), or direct bank transfer (NEFT/IMPS) upon inspecting the completed job. Because payments are settled directly between Customer and Professional, Carpenterwala does not issue corporate GST labor invoices on behalf of independent technicians. Standard labor rate cards and online cost calculators are transparent benchmark estimates only and exclude hardware or raw materials unless agreed directly with the Professional."
   },
   {
     id: "cancellation",
