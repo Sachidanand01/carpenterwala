@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Breadcrumbs from '@/components/Breadcrumbs';
 
 export const metadata = {
-  title: "Privacy Policy | Carpenterwala",
+  title: "Privacy Policy",
   description: "Learn how Carpenterwala collects, safeguards, processes, and protects your data across carpenterwala.com and our AI Assistant / MCP Connectors (ChatGPT, Claude, Glama).",
   alternates: {
     canonical: 'https://carpenterwala.com/privacy',
@@ -21,7 +21,7 @@ export default function PrivacyPolicy() {
         Applies to <strong>carpenterwala.com</strong>, Customer &amp; Professional Portals, Digital Warranty Locker, and Carpenterwala AI Assistant / Remote MCP Connectors (ChatGPT, Claude, Glama, and MCP-compatible clients).
       </p>
 
-      <div className="glass" style={{ padding: "3rem", lineHeight: "1.8", color: "rgba(255,255,255,0.9)" }}>
+      <div className="glass" style={{ padding: "3rem", lineHeight: "1.8", color: "var(--foreground)" }}>
         <p style={{ marginBottom: "2rem", fontSize: "1.05rem", opacity: 0.85 }}>
           <strong>Effective Date: December 7, 2026</strong>
         </p>
@@ -181,9 +181,9 @@ export default function PrivacyPolicy() {
             If you have questions about this Privacy Policy, our AI / MCP plugin data practices, or wish to exercise your data access or deletion rights, please contact our Privacy &amp; Grievance Team:
           </p>
           <ul style={{ listStyle: "none", paddingLeft: 0, display: "flex", flexDirection: "column", gap: "0.4rem" }}>
-            <li><strong>Email:</strong> <a href="mailto:contact@carpenterwala.com" style={{ color: "var(--accent)" }}>contact@carpenterwala.com</a></li>
-            <li><strong>Website:</strong> <Link href="/contact" style={{ color: "var(--accent)" }}>https://carpenterwala.com/contact</Link></li>
-            <li><strong>Terms of Service:</strong> <Link href="/terms" style={{ color: "var(--accent)" }}>https://carpenterwala.com/terms</Link></li>
+            <li><strong>Email:</strong> <a href="mailto:contact@carpenterwala.com" style={{ color: "var(--primary)", fontWeight: 600 }}>contact@carpenterwala.com</a></li>
+            <li><strong>Website:</strong> <Link href="/contact" style={{ color: "var(--primary)", fontWeight: 600 }}>https://carpenterwala.com/contact</Link></li>
+            <li><strong>Terms of Service:</strong> <Link href="/terms" style={{ color: "var(--primary)", fontWeight: 600 }}>https://carpenterwala.com/terms</Link></li>
             <li><strong>Jurisdiction:</strong> Bangalore, Karnataka, India</li>
           </ul>
         </section>
