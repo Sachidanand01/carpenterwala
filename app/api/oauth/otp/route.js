@@ -163,11 +163,10 @@ export async function POST(request) {
 
       return NextResponse.json({
         success: true,
-        message: isTestAccount
-          ? 'Platform Demo Mode: Use verification code 999999.'
-          : (cleanEmail ? `Verification code sent to ${cleanEmail}. Please check your inbox.` : `Verification code sent to +91 ${mobileNumber}.`),
-        otpToken: signedToken,
-        debugOtp: isTestAccount ? FIXED_TEST_OTP : (process.env.NODE_ENV !== 'production' ? generatedOtp : undefined)
+        message: cleanEmail
+          ? `Verification code sent to ${cleanEmail}. Please check your inbox.`
+          : `Verification code sent to +91 ${mobileNumber}.`,
+        otpToken: signedToken
       }, { headers: CORS_HEADERS });
     }
 

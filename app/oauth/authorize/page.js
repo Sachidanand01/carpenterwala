@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
@@ -21,22 +21,30 @@ function AuthorizeForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
-  const [debugOtp, setDebugOtp] = useState('');
-  const [clientDisplayName, setClientDisplayName] = useState('Claude');
 
-  useEffect(() => {
+  const clientDisplayName = (() => {
     if (redirectUri) {
       if (redirectUri.includes('chatgpt.com') || redirectUri.includes('openai.com')) {
-        setClientDisplayName('ChatGPT');
-      } else if (redirectUri.includes('claude.ai') || redirectUri.includes('anthropic.com')) {
-        setClientDisplayName('Claude');
-      } else if (redirectUri.includes('glama.ai')) {
-        setClientDisplayName('Glama');
-      } else if (redirectUri.includes('localhost')) {
-        setClientDisplayName('Local MCP Tool');
+        return 'ChatGPT';
+      }
+      if (redirectUri.includes('claude.ai') || redirectUri.includes('anthropic.com')) {
+        return 'Claude';
+      }
+      if (redirectUri.includes('glama.ai')) {
+        return 'Glama';
+      }
+      if (redirectUri.includes('arcade.dev') || redirectUri.includes('arcade-ai.com')) {
+        return 'Arcade';
+      }
+      if (redirectUri.includes('localhost') || redirectUri.includes('127.0.0.1')) {
+        return 'Local MCP Tool';
+      }
+      if (clientId && clientId !== 'AI Assistant') {
+        return clientId;
       }
     }
-  }, [redirectUri]);
+    return 'AI Assistant';
+  })();
 
   // Step 1: Request Email OTP
   const handleSendOtp = async (e) => {
@@ -69,9 +77,6 @@ function AuthorizeForm() {
       setOtpToken(data.otpToken);
       if (data.message) {
         setInfoMessage(data.message);
-      }
-      if (data.debugOtp) {
-        setDebugOtp(data.debugOtp);
       }
       setStep(2);
     } catch (err) {
@@ -166,7 +171,7 @@ function AuthorizeForm() {
         }}>
           CW
         </div>
-        <h1 style={{ fontSize: '1.6rem', fontWeight: 'bold', margin: '0 0 0.4rem 0' }}>
+        <h1 style={{ fontSize: '1.6rem', fontWeight: 'bold', margin: '0 0 0.4rem 0', color: '#ffffff' }}>
           Connect to Carpenterwala
         </h1>
         <p style={{ fontSize: '0.9rem', color: '#94a3b8', margin: 0 }}>
@@ -221,20 +226,6 @@ function AuthorizeForm() {
         </div>
       )}
 
-      {debugOtp && (
-        <div style={{
-          background: 'rgba(59, 130, 246, 0.15)',
-          border: '1px solid #3b82f6',
-          color: '#93c5fd',
-          borderRadius: '12px',
-          padding: '0.75rem 1rem',
-          fontSize: '0.85rem',
-          marginBottom: '1.25rem'
-        }}>
-          Verification Code: <strong>{debugOtp}</strong>
-        </div>
-      )}
-
       {step === 1 ? (
         <form onSubmit={handleSendOtp}>
           <div style={{ marginBottom: '1.25rem' }}>
@@ -261,7 +252,7 @@ function AuthorizeForm() {
               }}
             />
             <p style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.4rem' }}>
-              We'll send a 6-digit verification code to your email. Works for all users instantly.
+              We&apos;ll send a 6-digit verification code to your email. Works for all users instantly.
             </p>
           </div>
 
@@ -293,7 +284,12 @@ function AuthorizeForm() {
               </label>
               <button
                 type="button"
-                onClick={() => setStep(1)}
+                onClick={() => {
+                  setStep(1);
+                  setOtp('');
+                  setError('');
+                  setInfoMessage('');
+                }}
                 style={{ background: 'none', border: 'none', color: '#FF6B00', fontSize: '0.82rem', cursor: 'pointer', textDecoration: 'underline' }}
               >
                 Change Email
