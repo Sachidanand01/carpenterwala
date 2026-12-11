@@ -22,10 +22,17 @@ For local testing or Claude Desktop power users:
   }
 }
 ```
-3. Restart Claude Desktop. The hammer icon will display all 22 Carpenterwala tools, resources, and prompt workflows.
+3. Restart Claude Desktop. The hammer icon will display all 23 Carpenterwala tools, resources, and prompt workflows.
 
 ## 2. Claude Connectors Directory (Web / Enterprise)
-For submission to Claude's directory:
+The directory listing is a small plugin kept in [`plugin/`](./plugin):
+- `plugin/.claude-plugin/plugin.json` — manifest: name/slug `carpenterwala`, one-line description, author, links.
+- `plugin/README.md` — full description, including every tool that sends, publishes, deletes, or changes access.
+- `plugin/.mcp.json` — server address `https://carpenterwala.com/api/mcp`.
+
+Run `npm run mcp:build` to produce `deploy/carpenterwala-claude-plugin.zip`. Keep the tool table in `plugin/README.md` in sync whenever a tool is added or changed in `lib/mcp/tool-definitions.js`.
+
+Listing details:
 - **Server Name:** Carpenterwala
 - **Server Endpoint:** `https://carpenterwala.com/api/mcp`
 - **Transport:** Streamable HTTP / Server-Sent Events (SSE)

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "carpenterwala": {
+      "type": "http",
+      "url": "https://carpenterwala.com/api/mcp"
+    }
+  }
+}

@@ -78,7 +78,28 @@ try {
   process.exit(1);
 }
 
-// 5. Verification summary
+// 5. Build Claude Directory plugin ZIP (.claude-plugin/plugin.json, README.md, .mcp.json)
+console.log('📦 Packaging Claude Directory plugin (.zip)...');
+const claudeDir = join(MCP_DIR, 'claude', 'plugin');
+const claudeZip = join(DEPLOY_DIR, 'carpenterwala-claude-plugin.zip');
+try {
+  const psClaude = [
+    "Add-Type -AssemblyName System.IO.Compression",
+    "Add-Type -AssemblyName System.IO.Compression.FileSystem",
+    `$src = '${claudeDir}'`,
+    `$dst = '${claudeZip}'`,
+    "if (Test-Path $dst) { Remove-Item $dst -Force }",
+    "$zip = [System.IO.Compression.ZipFile]::Open($dst, [System.IO.Compression.ZipArchiveMode]::Create)",
+    "try { foreach ($rel in @('.claude-plugin/plugin.json', 'README.md', '.mcp.json')) { $full = Join-Path $src ($rel.Replace('/', '\\')); [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $full, $rel, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null } } finally { $zip.Dispose() }"
+  ].join('; ');
+  execSync(`powershell -NoProfile -Command "${psClaude.replace(/"/g, '\\"')}"`, { stdio: 'inherit' });
+  console.log('   ✅ deploy/carpenterwala-claude-plugin.zip successfully generated');
+} catch (err) {
+  console.error('   ❌ Failed to package Claude plugin:', err.message);
+  process.exit(1);
+}
+
+// 6. Verification summary
 const serverJson = JSON.parse(readFileSync(join(ROOT_DIR, 'server.json'), 'utf8'));
 const pluginJson = JSON.parse(readFileSync(join(openaiDir, 'plugin.json'), 'utf8'));
 
@@ -87,4 +108,5 @@ console.log(`   • MCP Registry Version : ${serverJson.version} (${serverJson.n
 console.log(`   • OpenAI Plugin Version: ${pluginJson.version} (${pluginJson.extensions['com.openai'].interface.displayName})`);
 console.log(`   • Glama Claim ID       : verified in public/.well-known/glama.json`);
 console.log(`   • Claude Desktop Config: ready in mcp/claude/claude_desktop_config.json`);
+console.log(`   • Claude Directory Plugin: deploy/carpenterwala-claude-plugin.zip`);
 console.log('\n✨ All platform configs are synchronized and ready for deployment!');
