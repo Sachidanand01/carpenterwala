@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabase, supabaseAdmin } from '@/lib/supabase';
 import { decryptToken } from '@/lib/crypto';
 import { isValidAdminToken } from '@/lib/admin-auth';
+import { TEST_CUSTOMER, isTestCustomerIdentity } from '@/lib/test-accounts';
 
 function getAuthorizedCustomer(request) {
   const authHeader = request.headers.get('authorization') || '';
@@ -122,11 +123,17 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Required fields: category and appliance_name are mandatory' }, { status: 400 });
     }
 
+    const isTestCustomer = Boolean(
+      auth.isTest ||
+      isTestCustomerIdentity({ email: auth.email, phone: targetPhone })
+    );
+
     const client = supabaseAdmin || supabase;
     const { data, error } = await client
       .from('warranties')
       .insert([{
         customer_phone: targetPhone,
+        customer_email: auth.email || (isTestCustomer ? TEST_CUSTOMER.email : null),
         category,
         appliance_name,
         purchase_date: purchase_date || null,
@@ -135,7 +142,8 @@ export async function POST(request) {
         receipt_copy: receipt_copy || null,
         invoice_copy: invoice_copy || null,
         warranty_card_copy: warranty_card_copy || null,
-        notes: notes || null
+        notes: notes || null,
+        is_test: isTestCustomer
       }])
       .select()
       .single();

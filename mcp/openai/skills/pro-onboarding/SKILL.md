@@ -1,6 +1,6 @@
 ---
 name: pro-onboarding
-description: Onboard Indian trade technicians (carpenters, painters, plumbers, electricians) to Carpenterwala with pan-India 0% commission.
+description: Onboard Indian home service technicians (Carpenter, Painter, Electrician, Plumber, AC Technician, Mason, Welder, Gardener, Barber, Pest Control, Deep Cleaning, Roofer, Flooring Expert, Tank & Sump Cleaner, or custom trades) to Carpenterwala with pan-India 0% commission.
 ---
 
 # Carpenterwala Pro Onboarding

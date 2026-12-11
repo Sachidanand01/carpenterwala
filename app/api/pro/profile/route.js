@@ -52,9 +52,10 @@ export async function GET(request) {
   const authorized = isAuthorizedPro(request, id);
 
   try {
-    let { data: profile, error } = await supabase
+    const readClient = authorized ? (supabaseAdmin || supabase) : supabase;
+    let { data: profile, error } = await readClient
       .from('profiles')
-      .select(`id, pro_code, slug, name, email, trade, experience, location, avatar, about, skills, portfolio, languages, verified, created_at,
+      .select(`id, pro_code, slug, name, email, trade, experience, location, avatar, about, skills, portfolio, languages, verified, is_test, created_at,
         latitude, longitude,
         phone, full_address, aadhaar_front, aadhaar_back, pan_front, pan_back, 
         voter_driving_front, voter_driving_back, police_verification, onboarding_completed, onboarding_step, accepting_leads, pending_avatar, rejection_reason,
@@ -64,7 +65,7 @@ export async function GET(request) {
       .single();
 
     if (error && (error.code === '42703' || error.message?.includes('pro_code') || error.message?.includes('service_radius_km') || error.message?.includes('rejection_reason') || error.code === 'PGRST204')) {
-      const fallbackRes = await supabase
+      const fallbackRes = await readClient
         .from('profiles')
         .select(`id, slug, name, email, trade, experience, location, avatar, about, skills, portfolio, languages, verified, created_at,
           latitude, longitude,
@@ -143,14 +144,18 @@ export async function PUT(request) {
 
     const client = supabaseAdmin || supabase;
 
-    // Fetch existing profile to check previous state for 24h radius cooldown
+    // Fetch existing profile to check previous state for 24h radius cooldown and sandbox flag
     const { data: existingProfile } = await client
       .from('profiles')
-      .select('id, onboarding_completed, latitude, longitude, languages')
+      .select('id, onboarding_completed, latitude, longitude, languages, is_test')
       .eq('id', id)
       .maybeSingle();
 
     const updateData = {};
+    if (existingProfile?.is_test) {
+      // Never allow sandbox test profile to become visible in live public directory
+      updateData.is_test = true;
+    }
     if (name !== undefined) updateData.name = name;
     if (trade !== undefined) updateData.trade = trade;
     if (location !== undefined) updateData.location = location;

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getBusinessReviews, getLiveReviewStats, maskAuthorName } from '@/lib/reviews';
 import { supabase, supabaseAdmin } from '@/lib/supabase';
+import { decryptToken } from '@/lib/crypto';
+import { isTestCustomerIdentity, isTestProIdentity } from '@/lib/test-accounts';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,7 +41,7 @@ export async function GET(request) {
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { pro_id, author, rating, text } = body;
+    const { pro_id, author, rating, text, customerEmail, customerPhone } = body;
     const numericProId = Number(pro_id);
     const numericRating = Math.round(Number(rating));
 
@@ -54,6 +56,48 @@ export async function POST(request) {
     }
 
     const client = supabaseAdmin || supabase;
+
+    // Sandbox Isolation: test customer can only review TEST001; live customers cannot review TEST001
+    const authHeader = request.headers.get('authorization') || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '').trim() || request.headers.get('x-customer-auth') || '';
+    const decrypted = token ? decryptToken(token) : null;
+    const isTestCustomer = Boolean(
+      decrypted?.isTest ||
+      isTestCustomerIdentity({
+        email: decrypted?.email || customerEmail,
+        phone: decrypted?.phone || customerPhone
+      })
+    );
+
+    const { data: targetPro } = await client
+      .from('profiles')
+      .select('id, pro_code, email, phone, is_test')
+      .eq('id', numericProId)
+      .maybeSingle();
+
+    const isTargetTestPro = Boolean(
+      targetPro?.is_test ||
+      isTestProIdentity({
+        email: targetPro?.email,
+        phone: targetPro?.phone,
+        proCode: targetPro?.pro_code
+      })
+    );
+
+    if (isTestCustomer && !isTargetTestPro) {
+      return NextResponse.json(
+        { error: 'Sandbox test account can only submit reviews for Demo Professional Vikram Sharma (TEST001).' },
+        { status: 403 }
+      );
+    }
+
+    if (!isTestCustomer && isTargetTestPro) {
+      return NextResponse.json(
+        { error: 'Demo test profiles cannot accept live customer reviews.' },
+        { status: 400 }
+      );
+    }
+
     const authorDisplayName = maskAuthorName(author || 'Verified Customer');
 
     const { data: newReview, error: revError } = await client

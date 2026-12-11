@@ -128,9 +128,29 @@ function extractEntitiesHeuristically(text, currentData = {}) {
     }
   }
 
-  // 2. Trade extraction
+  // 2. Trade extraction (all 14 standard website trades)
   if (!extracted.trade) {
-    if (
+    if (/\b(tank\s*&?\s*sump|sump\s*clean|water\s*tank\s*clean|tank\s*cleaner|sump\s*cleaner|टैंक\s*सफाई|संप)\b/i.test(lower)) {
+      extracted.trade = 'Tank & Sump Cleaner';
+    } else if (/\b(ac\s*technician|ac\s*tech|ac\s*repair|ac\s*service|air\s*conditioner|air\s*conditioning|hvac|एसी\s*तकनीशियन|एसी\s*मिस्त्री)\b/i.test(lower)) {
+      extracted.trade = 'AC Technician';
+    } else if (/\b(welder|welding|metal\s*fabrication|fabricator|fabrication|grill\s*work|वेल्डर|वेल्डिंग)\b/i.test(lower)) {
+      extracted.trade = 'Welder';
+    } else if (/\b(mason|masonry|rajmistri|mistri|brickwork|plastering|राजमिस्त्री|मिस्त्री)\b/i.test(lower)) {
+      extracted.trade = 'Mason';
+    } else if (/\b(gardener|gardening|landscaper|landscaping|mali|lawn\s*care|माली)\b/i.test(lower)) {
+      extracted.trade = 'Gardener';
+    } else if (/\b(barber|haircut|hair\s*stylist|grooming|नाई|बार्बर)\b/i.test(lower)) {
+      extracted.trade = 'Barber';
+    } else if (/\b(pest\s*control|termite|exterminator|cockroach\s*control|पेस्ट\s*कंट्रोल)\b/i.test(lower)) {
+      extracted.trade = 'Pest Control';
+    } else if (/\b(deep\s*cleaning|house\s*cleaning|home\s*cleaning|housekeeping|डीप\s*क्लीनिंग)\b/i.test(lower)) {
+      extracted.trade = 'Deep Cleaning';
+    } else if (/\b(roofer|roofing|roof\s*repair|terrace\s*waterproofing|रूफर)\b/i.test(lower)) {
+      extracted.trade = 'Roofer';
+    } else if (/\b(flooring\s*expert|flooring|marble\s*polishing|tile\s*laying|फ्लोरिंग)\b/i.test(lower)) {
+      extracted.trade = 'Flooring Expert';
+    } else if (
       /\b(carpenter|carpentry|badhai|badaee|badhaiji|furniture|plywood|woodwork|almirah|wardrobe|door fitting|shutter|बढ़ई|कारपेंटर)\b/i.test(lower)
     ) {
       extracted.trade = 'carpentry';
@@ -188,9 +208,11 @@ function extractEntitiesHeuristically(text, currentData = {}) {
     ];
     const ignoreLocWords = new Set([
       'carpenter', 'carpentry', 'painter', 'painting', 'plumber', 'plumbing',
-      'electrician', 'electrical', 'years', 'yrs', 'saal', 'varsh', 'phone',
-      'mobile', 'number', 'call', 'today', 'work', 'working', 'experience',
-      'india', 'the', 'and', 'hai', 'hoon', 'hu'
+      'electrician', 'electrical', 'welder', 'welding', 'mason', 'masonry',
+      'gardener', 'gardening', 'barber', 'roofer', 'roofing', 'flooring',
+      'technician', 'cleaner', 'cleaning', 'pest', 'control', 'years', 'yrs',
+      'saal', 'varsh', 'phone', 'mobile', 'number', 'call', 'today', 'work',
+      'working', 'experience', 'india', 'the', 'and', 'hai', 'hoon', 'hu'
     ]);
     for (const pat of locationPatterns) {
       const locMatch = input.match(pat);
@@ -223,7 +245,9 @@ function extractEntitiesHeuristically(text, currentData = {}) {
       'hai', 'hain', 'hoon', 'hu', 'ji', 'and', 'aur', 'or', 'from', 'se',
       'in', 'at', 'is', 'am', 'main', 'mein', 'me', 'i', 'my', 'the', 'a', 'an',
       'carpenter', 'carpentry', 'painter', 'painting', 'plumber', 'plumbing',
-      'electrician', 'electrical', 'badhai', 'mistri', 'here', 'available',
+      'electrician', 'electrical', 'welder', 'welding', 'mason', 'masonry',
+      'gardener', 'gardening', 'barber', 'roofer', 'roofing', 'flooring',
+      'technician', 'cleaner', 'badhai', 'mistri', 'here', 'available',
       'work', 'working', 'live', 'living', 'years', 'yrs', 'saal', 'varsh',
       'mobile', 'phone', 'number', 'contact', 'experience'
     ]);
@@ -289,12 +313,12 @@ async function callGeminiExtractor(messages, currentData, userLang) {
   if (!geminiKey) return null;
 
   try {
-    const prompt = `You are the Carpenterwala Pro Onboarding Voice Assistant for Indian technicians (carpenters, painters, plumbers, electricians).
+    const prompt = `You are the Carpenterwala Pro Onboarding Voice Assistant for Indian home service technicians across all trades (Carpenter, Painter, Electrician, Plumber, AC Technician, Mason, Welder, Gardener, Barber, Pest Control, Deep Cleaning, Roofer, Flooring Expert, Tank & Sump Cleaner, or any custom trade up to 30 characters).
 Carpenterwala provides 0% commission direct customer calls in India (primarily Bengaluru).
 Your goal: Conversationally extract these 7 details from the technician:
 1. full_name (e.g. "Ramesh Kumar")
 2. email (valid email address for website login, e.g. "ramesh@example.com")
-3. trade (MUST be one of: "carpentry", "painting", "plumbing", "electrical")
+3. trade (one of: "Carpenter", "Painter", "Electrician", "Plumber", "AC Technician", "Mason", "Welder", "Gardener", "Barber", "Pest Control", "Deep Cleaning", "Roofer", "Flooring Expert", "Tank & Sump Cleaner", or any custom trade name up to 30 characters)
 4. city (default "Bangalore" if in India)
 5. locality (e.g. "Whitefield", "Koramangala", "HSR Layout")
 6. phone_number (10-digit Indian mobile number)
@@ -311,7 +335,7 @@ Output STRICT JSON only:
   "extracted": {
     "full_name": string or null,
     "email": string or null,
-    "trade": "carpentry" | "painting" | "plumbing" | "electrical" | null,
+    "trade": string (standard website trade or custom trade up to 30 chars) or null,
     "city": string or null,
     "locality": string or null,
     "phone_number": string (10 digits) or null,
@@ -373,14 +397,14 @@ function buildConversationalReply(extracted, missing, lang) {
 
   if (missing.includes('trade') && missing.includes('locality')) {
     return isHindi
-      ? `नमस्ते ${name || 'साथी'}! आप किस काम में एक्सपर्ट हैं (कारपेंटर, पेंटर, प्लंबर, इलेक्ट्रीशियन) और किस इलाके में काम करते हैं?`
-      : `Welcome ${name || 'friend'}! What is your trade (carpentry, painting, plumbing, or electrical) and which area/locality do you work in?`;
+      ? `नमस्ते ${name || 'साथी'}! आप किस काम में एक्सपर्ट हैं (जैसे कारपेंटर, पेंटर, प्लंबर, इलेक्ट्रीशियन, वेल्डर, एसी तकनीशियन आदि) और किस इलाके में काम करते हैं?`
+      : `Welcome ${name || 'friend'}! What is your trade (e.g. Carpenter, Painter, Plumber, Electrician, Welder, AC Technician, or any custom trade) and which area/locality do you work in?`;
   }
 
   if (missing.includes('trade')) {
     return isHindi
-      ? `बहुत अच्छा ${name}! आपका मुख्य काम क्या है? (कारपेंटर, पेंटर, प्लंबर, या इलेक्ट्रीशियन)`
-      : `Great ${name}! What is your main trade? (Carpenter, Painter, Plumber, or Electrician)`;
+      ? `बहुत अच्छा ${name}! आपका मुख्य काम क्या है? (जैसे कारपेंटर, पेंटर, प्लंबर, इलेक्ट्रीशियन, वेल्डर, एसी तकनीशियन, राजमिस्त्री आदि)`
+      : `Great ${name}! What is your main trade? (e.g. Carpenter, Painter, Plumber, Electrician, Welder, AC Technician, Mason, or any custom trade)`;
   }
 
   if (missing.includes('locality')) {

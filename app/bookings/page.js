@@ -38,12 +38,20 @@ function ReviewModal({ booking, customerName, onClose, onSubmitted }) {
     setError('');
     setSubmitting(true);
     try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('customer_token') || '' : '';
+      const customerEmail = typeof window !== 'undefined' ? localStorage.getItem('customer_email') || '' : '';
+      const customerPhone = typeof window !== 'undefined' ? localStorage.getItem('customer_phone') || '' : '';
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
       const res = await fetch('/api/reviews', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           pro_id: booking.profiles?.id,
           author: customerName || 'Anonymous',
+          customerEmail: customerEmail || undefined,
+          customerPhone: customerPhone || undefined,
           rating,
           text,
         }),
@@ -158,13 +166,19 @@ function RebookModal({ booking, customerName, customerPhone, onClose, onSubmitte
     setError('');
     setSubmitting(true);
     try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('customer_token') || '' : '';
+      const customerEmail = typeof window !== 'undefined' ? localStorage.getItem('customer_email') || '' : '';
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
       const res = await fetch('/api/leads', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           proId: booking.profiles?.id,
           name: customerName,
           phone: customerPhone,
+          email: customerEmail || undefined,
           task,
         }),
       });

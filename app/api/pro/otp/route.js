@@ -7,6 +7,7 @@ import { generateProCode, toUrlSlug } from '@/lib/pro-slug';
 import { verifyTurnstileToken } from '@/lib/verify-turnstile';
 import { checkWindowRateLimit, getClientIp } from '@/lib/rate-limiter';
 import { escapeHtml } from '@/lib/sanitize';
+import { FIXED_TEST_OTP, isTestProIdentity } from '@/lib/test-accounts';
 
 const resend = new Resend(process.env.RESEND_API_KEY || 're_placeholder_key_for_build');
 
@@ -21,10 +22,13 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
     }
 
-    // 1. LOOKUP PROFESSIONAL PROFILE BY EMAIL
-    const { data: profile, error: dbError } = await supabase
+    const isTestPro = isTestProIdentity({ email: cleanEmail });
+
+    // 1. LOOKUP PROFESSIONAL PROFILE BY EMAIL (use admin client so test/unverified profiles resolve reliably)
+    const dbClient = supabaseAdmin || supabase;
+    const { data: profile, error: dbError } = await dbClient
       .from('profiles')
-      .select('id, name, email, slug, trade, location, verified')
+      .select('id, pro_code, name, email, phone, slug, trade, location, verified, is_test')
       .eq('email', cleanEmail)
       .maybeSingle();
 
@@ -336,7 +340,7 @@ export async function POST(request) {
         return NextResponse.json({ error: 'Bot security verification failed. Please try again.' }, { status: 403 });
       }
 
-      const generatedCode = crypto.randomInt(100000, 1000000).toString();
+      const generatedCode = isTestPro ? FIXED_TEST_OTP : crypto.randomInt(100000, 1000000).toString();
       const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes validity
 
       // Generate a secure, stateless verification token for login
@@ -345,9 +349,22 @@ export async function POST(request) {
         email: cleanEmail,
         code: generatedCode,
         expiresAt,
-        profileId: profile.id
+        profileId: profile.id,
+        isTest: Boolean(isTestPro || profile.is_test)
       };
       const otpTokenStr = encryptToken(tokenPayload);
+
+      // Sandbox test pro uses fixed OTP 999999 without dispatching a real email
+      if (isTestPro) {
+        return NextResponse.json({
+          success: true,
+          simulated: false,
+          isTestAccount: true,
+          otp: null,
+          otpToken: otpTokenStr,
+          message: 'Sandbox test pro account detected. Enter OTP 999999 to sign in.'
+        });
+      }
 
       let sentRealEmail = false;
       let emailError = null;
@@ -444,50 +461,60 @@ export async function POST(request) {
 
     // --- ACTION: VERIFY EMAIL OTP ---
     if (action === 'verify') {
-      const clientIp = getClientIp(request);
-      const verifyCheck = checkWindowRateLimit({
-        key: `pro-login-verify:${clientIp}:${cleanEmail}`,
-        maxAttempts: 5,
-        windowMs: 15 * 60 * 1000
-      });
-      if (!verifyCheck.allowed) {
-        return NextResponse.json(
-          { error: 'Too many verification attempts. Please wait 15 minutes before trying again.' },
-          { status: 429 }
-        );
+      if (!isTestPro) {
+        const clientIp = getClientIp(request);
+        const verifyCheck = checkWindowRateLimit({
+          key: `pro-login-verify:${clientIp}:${cleanEmail}`,
+          maxAttempts: 5,
+          windowMs: 15 * 60 * 1000
+        });
+        if (!verifyCheck.allowed) {
+          return NextResponse.json(
+            { error: 'Too many verification attempts. Please wait 15 minutes before trying again.' },
+            { status: 429 }
+          );
+        }
       }
 
-      if (!otp || otp.length !== 6) {
+      const cleanOtp = String(otp || '').trim();
+      if (cleanOtp.length !== 6) {
         return NextResponse.json({ error: 'Please enter a 6-digit OTP.' }, { status: 400 });
       }
 
-      if (!otpToken) {
-        return NextResponse.json({ error: 'Verification session has expired. Please request a new OTP.' }, { status: 400 });
-      }
+      if (isTestPro && cleanOtp === FIXED_TEST_OTP) {
+        // Test pro account verified via fixed sandbox OTP 999999
+      } else {
+        if (!otpToken) {
+          return NextResponse.json({ error: 'Verification session has expired. Please request a new OTP.' }, { status: 400 });
+        }
 
-      const decrypted = decryptToken(otpToken);
+        const decrypted = decryptToken(otpToken);
 
-      if (!decrypted || decrypted.type !== 'pro_login' || decrypted.email !== cleanEmail) {
-        return NextResponse.json({ error: 'Invalid verification session. Please request a new OTP.' }, { status: 400 });
-      }
+        if (!decrypted || decrypted.type !== 'pro_login' || decrypted.email !== cleanEmail) {
+          return NextResponse.json({ error: 'Invalid verification session. Please request a new OTP.' }, { status: 400 });
+        }
 
-      if (Date.now() > decrypted.expiresAt) {
-        return NextResponse.json({ error: 'OTP has expired. Please request a new one.' }, { status: 400 });
-      }
+        if (Date.now() > decrypted.expiresAt) {
+          return NextResponse.json({ error: 'OTP has expired. Please request a new one.' }, { status: 400 });
+        }
 
-      if (decrypted.code !== otp.trim()) {
-        return NextResponse.json({ error: 'Invalid OTP. Please try again.' }, { status: 400 });
+        if (decrypted.code !== cleanOtp) {
+          return NextResponse.json({ error: 'Invalid OTP. Please try again.' }, { status: 400 });
+        }
       }
 
       const sessionToken = encryptToken({
         type: 'pro_session',
         proId: profile.id,
         email: profile.email,
+        proCode: profile.pro_code || null,
+        isTest: Boolean(isTestPro || profile.is_test),
         expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000 // 30 days
       });
 
       return NextResponse.json({
         success: true,
+        isTestAccount: Boolean(isTestPro || profile.is_test),
         profiles: [profile],
         proToken: sessionToken
       });

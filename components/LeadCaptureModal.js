@@ -15,12 +15,14 @@ export default function LeadCaptureModal({ proName, proId, acceptingLeads = true
   const [view, setView] = useState('form'); // form, email, login_otp, register_otp
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
+  const [otpToken, setOtpToken] = useState('');
   const [generatedOtp, setGeneratedOtp] = useState('');
   const [isSimulatedOtp, setIsSimulatedOtp] = useState(false);
   const [fetchedCustomer, setFetchedCustomer] = useState(null);
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState('');
+  const [sandboxNotice, setSandboxNotice] = useState('');
 
   useEffect(() => {
     if (typeof window !== 'undefined' && isOpen) {
@@ -39,11 +41,13 @@ export default function LeadCaptureModal({ proName, proId, acceptingLeads = true
   const resetAuth = () => {
     setView('form');
     setOtp('');
+    setOtpToken('');
     setGeneratedOtp('');
     setIsSimulatedOtp(false);
     setAuthError('');
     setAuthLoading(false);
     setFetchedCustomer(null);
+    setSandboxNotice('');
   };
 
   const handlePhoneChange = (val) => {
@@ -57,31 +61,41 @@ export default function LeadCaptureModal({ proName, proId, acceptingLeads = true
   };
 
   // Submit Lead Helper
-  const submitLead = async (finalName, finalPhone, finalTask) => {
+  const submitLead = async (finalName, finalPhone, finalTask, overrideEmail = '', overrideToken = '') => {
     setStatus('loading');
     try {
+      const storedToken = overrideToken || (typeof window !== 'undefined' ? localStorage.getItem('customer_token') || '' : '');
+      const storedEmail = overrideEmail || email || (typeof window !== 'undefined' ? localStorage.getItem('customer_email') || '' : '');
+      const headers = { 'Content-Type': 'application/json' };
+      if (storedToken) {
+        headers.Authorization = `Bearer ${storedToken}`;
+      }
+
       const response = await fetch('/api/leads', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           proId,
           name: finalName,
           phone: finalPhone,
+          email: storedEmail ? storedEmail.trim().toLowerCase() : undefined,
           task: finalTask,
           turnstileToken,
         })
       });
+      const data = await response.json().catch(() => ({}));
 
       if (response.ok) {
+        setSandboxNotice(data.isSandbox ? (data.message || 'Sandbox Mode: Routed to Demo Professional Vikram Sharma (TEST001).') : '');
         setStatus('success');
         setTimeout(() => {
           setIsOpen(false);
           setStatus('idle');
           resetAuth();
-        }, 3000);
+        }, data.isSandbox ? 4500 : 3000);
       } else {
         setStatus('idle');
-        alert('Failed to send request. Please try again.');
+        alert(data.error || 'Failed to send request. Please try again.');
       }
     } catch (err) {
       setStatus('idle');
@@ -171,6 +185,7 @@ export default function LeadCaptureModal({ proName, proId, acceptingLeads = true
         }
 
         setGeneratedOtp(otpData.otp || '');
+        if (otpData.otpToken) setOtpToken(otpData.otpToken);
         setIsSimulatedOtp(otpData.simulated);
         setAuthLoading(false);
         setView('login_otp');
@@ -202,6 +217,7 @@ export default function LeadCaptureModal({ proName, proId, acceptingLeads = true
         }
 
         setGeneratedOtp(otpData.otp || '');
+        if (otpData.otpToken) setOtpToken(otpData.otpToken);
         setIsSimulatedOtp(otpData.simulated);
         setAuthLoading(false);
         setView('register_otp');
@@ -230,7 +246,8 @@ export default function LeadCaptureModal({ proName, proId, acceptingLeads = true
         body: JSON.stringify({
           action: 'verify',
           email: cleanEmail,
-          otp: otp.trim()
+          otp: otp.trim(),
+          otpToken
         })
       });
       const verifyData = await verifyRes.json();
@@ -242,16 +259,25 @@ export default function LeadCaptureModal({ proName, proId, acceptingLeads = true
       }
 
       if (view === 'login_otp') {
-        // Log in: save existing fetched customer info
-        if (typeof window !== 'undefined' && fetchedCustomer) {
-          localStorage.setItem('customer_phone', fetchedCustomer.phone);
-          localStorage.setItem('customer_name', fetchedCustomer.name);
-          localStorage.setItem('customer_email', fetchedCustomer.email);
+        const resolvedCustomer = verifyData.customer || fetchedCustomer;
+        if (typeof window !== 'undefined' && resolvedCustomer) {
+          if (verifyData.customerToken) {
+            localStorage.setItem('customer_token', verifyData.customerToken);
+          }
+          localStorage.setItem('customer_phone', resolvedCustomer.phone);
+          localStorage.setItem('customer_name', resolvedCustomer.name);
+          localStorage.setItem('customer_email', resolvedCustomer.email);
           window.dispatchEvent(new Event('customer-login-changed'));
         }
 
         // Submit the lead
-        await submitLead(name.trim(), cleanPhone, task.trim());
+        await submitLead(
+          resolvedCustomer?.name || name.trim(),
+          resolvedCustomer?.phone || cleanPhone,
+          task.trim(),
+          resolvedCustomer?.email || cleanEmail,
+          verifyData.customerToken || ''
+        );
       } else {
         // view === 'register_otp'
         // Create customer account
@@ -332,8 +358,10 @@ export default function LeadCaptureModal({ proName, proId, acceptingLeads = true
             {status === 'success' ? (
               <div style={{ textAlign: "center", padding: "2rem 0", color: "#34d399" }}>
                 <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>✓</div>
-                <h3>Request Sent Successfully!</h3>
-                <p style={{ opacity: 0.8, marginTop: "0.5rem" }}>{proName} will get back to you shortly.</p>
+                <h3>{sandboxNotice ? 'Sandbox Test Booking Created!' : 'Request Sent Successfully!'}</h3>
+                <p style={{ opacity: 0.85, marginTop: "0.5rem" }}>
+                  {sandboxNotice || `${proName} will get back to you shortly.`}
+                </p>
               </div>
             ) : status === 'loading' ? (
               <div style={{ textAlign: "center", padding: "3rem 0" }}>

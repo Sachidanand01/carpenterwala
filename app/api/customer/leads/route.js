@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabase, supabaseAdmin } from '@/lib/supabase';
 import { decryptToken } from '@/lib/crypto';
 import { isValidAdminToken } from '@/lib/admin-auth';
+import { isTestCustomerIdentity } from '@/lib/test-accounts';
 
 function getAuthorizedCustomer(request) {
   const authHeader = request.headers.get('authorization') || '';
@@ -55,18 +56,32 @@ export async function GET(request) {
       }
     }
 
-    const { data: leads, error } = await client
+    const isTestCustomer = Boolean(
+      auth.isTest ||
+      isTestCustomerIdentity({ email: auth.email, phone: phone.trim() })
+    );
+
+    let leadsQuery = client
       .from('leads')
       .select(`
         id,
         name,
         phone,
         task,
+        status,
+        is_test,
         created_at,
         profiles ( id, pro_code, slug, name, trade, avatar, location )
       `)
-      .eq('phone', phone.trim())
-      .order('created_at', { ascending: false });
+      .eq('phone', phone.trim());
+
+    if (isTestCustomer) {
+      leadsQuery = leadsQuery.eq('is_test', true);
+    } else if (!auth.isAdmin) {
+      leadsQuery = leadsQuery.or('is_test.is.null,is_test.eq.false');
+    }
+
+    const { data: leads, error } = await leadsQuery.order('created_at', { ascending: false });
 
     if (error) {
       console.error("Supabase Error:", error);

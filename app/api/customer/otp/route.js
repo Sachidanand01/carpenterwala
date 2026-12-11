@@ -5,6 +5,7 @@ import { Resend } from 'resend';
 import { encryptToken, decryptToken } from '@/lib/crypto';
 import { verifyTurnstileToken } from '@/lib/verify-turnstile';
 import { checkWindowRateLimit, getClientIp } from '@/lib/rate-limiter';
+import { FIXED_TEST_OTP, TEST_CUSTOMER, isTestCustomerIdentity } from '@/lib/test-accounts';
 
 const resend = new Resend(process.env.RESEND_API_KEY || 're_placeholder_key_for_build');
 
@@ -19,6 +20,8 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
     }
 
+    const isTestCustomer = isTestCustomerIdentity({ email: cleanEmail });
+
     // --- ACTION: SEND EMAIL OTP ---
     if (action === 'send') {
       const clientIp = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
@@ -27,7 +30,7 @@ export async function POST(request) {
         return NextResponse.json({ error: 'Bot security check failed. Please refresh and try again.' }, { status: 403 });
       }
 
-      const generatedCode = crypto.randomInt(100000, 1000000).toString();
+      const generatedCode = isTestCustomer ? FIXED_TEST_OTP : crypto.randomInt(100000, 1000000).toString();
       const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes validity
 
       // Generate secure, stateless token for customer OTP
@@ -35,9 +38,22 @@ export async function POST(request) {
         type: 'customer_otp',
         email: cleanEmail,
         code: generatedCode,
-        expiresAt
+        expiresAt,
+        isTest: isTestCustomer
       };
       const otpTokenStr = encryptToken(tokenPayload);
+
+      // Sandbox test customer uses fixed OTP 999999 without dispatching a real email
+      if (isTestCustomer) {
+        return NextResponse.json({
+          success: true,
+          simulated: false,
+          isTestAccount: true,
+          otp: null,
+          otpToken: otpTokenStr,
+          message: 'Sandbox test account detected. Enter OTP 999999 to sign in.'
+        });
+      }
 
       let sentRealEmail = false;
       let emailError = null;
@@ -140,53 +156,71 @@ export async function POST(request) {
 
     // --- ACTION: VERIFY EMAIL OTP ---
     if (action === 'verify') {
-      const clientIp = getClientIp(request);
-      const verifyCheck = checkWindowRateLimit({
-        key: `cust-otp-verify:${clientIp}:${cleanEmail}`,
-        maxAttempts: 5,
-        windowMs: 15 * 60 * 1000
-      });
-      if (!verifyCheck.allowed) {
-        return NextResponse.json(
-          { error: 'Too many verification attempts. Please wait 15 minutes before trying again.' },
-          { status: 429 }
-        );
+      if (!isTestCustomer) {
+        const clientIp = getClientIp(request);
+        const verifyCheck = checkWindowRateLimit({
+          key: `cust-otp-verify:${clientIp}:${cleanEmail}`,
+          maxAttempts: 5,
+          windowMs: 15 * 60 * 1000
+        });
+        if (!verifyCheck.allowed) {
+          return NextResponse.json(
+            { error: 'Too many verification attempts. Please wait 15 minutes before trying again.' },
+            { status: 429 }
+          );
+        }
       }
 
-      if (!otp || otp.length !== 6) {
+      const cleanOtp = String(otp || '').trim();
+      if (cleanOtp.length !== 6) {
         return NextResponse.json({ error: 'Please enter a 6-digit OTP.' }, { status: 400 });
       }
 
-      if (!otpToken) {
-        return NextResponse.json({ error: 'Verification session has expired. Please request a new OTP.' }, { status: 400 });
-      }
+      if (isTestCustomer && cleanOtp === FIXED_TEST_OTP) {
+        // Test customer account verified via fixed sandbox OTP 999999
+      } else {
+        if (!otpToken) {
+          return NextResponse.json({ error: 'Verification session has expired. Please request a new OTP.' }, { status: 400 });
+        }
 
-      const decrypted = decryptToken(otpToken);
+        const decrypted = decryptToken(otpToken);
 
-      if (!decrypted || decrypted.type !== 'customer_otp' || decrypted.email !== cleanEmail) {
-        return NextResponse.json({ error: 'Invalid verification session. Please request a new OTP.' }, { status: 400 });
-      }
+        if (!decrypted || decrypted.type !== 'customer_otp' || decrypted.email !== cleanEmail) {
+          return NextResponse.json({ error: 'Invalid verification session. Please request a new OTP.' }, { status: 400 });
+        }
 
-      if (Date.now() > decrypted.expiresAt) {
-        return NextResponse.json({ error: 'OTP has expired. Please request a new one.' }, { status: 400 });
-      }
+        if (Date.now() > decrypted.expiresAt) {
+          return NextResponse.json({ error: 'OTP has expired. Please request a new one.' }, { status: 400 });
+        }
 
-      if (decrypted.code !== otp.trim()) {
-        return NextResponse.json({ error: 'Invalid OTP. Please try again.' }, { status: 400 });
+        if (decrypted.code !== cleanOtp) {
+          return NextResponse.json({ error: 'Invalid OTP. Please try again.' }, { status: 400 });
+        }
       }
 
       const client = supabaseAdmin || supabase;
-      const { data: customer } = await client
+      let { data: customer } = await client
         .from('customers')
         .select('id, first_name, last_name, phone, email')
         .eq('email', cleanEmail)
         .maybeSingle();
 
+      if (!customer && isTestCustomer) {
+        customer = {
+          id: null,
+          first_name: TEST_CUSTOMER.firstName,
+          last_name: TEST_CUSTOMER.lastName,
+          phone: TEST_CUSTOMER.phone,
+          email: TEST_CUSTOMER.email
+        };
+      }
+
       const customerToken = encryptToken({
         type: 'customer_session',
         email: cleanEmail,
-        phone: customer?.phone || null,
+        phone: customer?.phone || (isTestCustomer ? TEST_CUSTOMER.phone : null),
         customerId: customer?.id || null,
+        isTest: isTestCustomer,
         expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000 // 30 days
       });
 
@@ -196,6 +230,7 @@ export async function POST(request) {
         success: true,
         message: 'OTP verified successfully.',
         customerToken,
+        isTestAccount: isTestCustomer,
         customer: customer ? {
           name: fullName,
           phone: customer.phone,

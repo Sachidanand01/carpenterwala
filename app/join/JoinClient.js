@@ -6,8 +6,18 @@ import Link from 'next/link';
 const TRADE_OPTIONS = [
   { id: 'carpentry', label: 'Carpenter', labelHi: 'कारपेंटर', icon: '🪚' },
   { id: 'painting', label: 'Painter', labelHi: 'पेंटर', icon: '🎨' },
+  { id: 'electrical', label: 'Electrician', labelHi: 'इलेक्ट्रीशियन', icon: '⚡' },
   { id: 'plumbing', label: 'Plumber', labelHi: 'प्लंबर', icon: '🔧' },
-  { id: 'electrical', label: 'Electrician', labelHi: 'इलेक्ट्रीशियन', icon: '⚡' }
+  { id: 'AC Technician', label: 'AC Technician', labelHi: 'एसी तकनीशियन', icon: '❄️' },
+  { id: 'Mason', label: 'Mason', labelHi: 'राजमिस्त्री', icon: '🧱' },
+  { id: 'Welder', label: 'Welder', labelHi: 'वेल्डर', icon: '👨‍🏭' },
+  { id: 'Gardener', label: 'Gardener', labelHi: 'माली', icon: '🌿' },
+  { id: 'Barber', label: 'Barber', labelHi: 'नाई', icon: '✂️' },
+  { id: 'Pest Control', label: 'Pest Control', labelHi: 'पेस्ट कंट्रोल', icon: '🐜' },
+  { id: 'Deep Cleaning', label: 'Deep Cleaning', labelHi: 'डीप क्लीनिंग', icon: '🧹' },
+  { id: 'Roofer', label: 'Roofer', labelHi: 'रूफर', icon: '🏠' },
+  { id: 'Flooring Expert', label: 'Flooring Expert', labelHi: 'फ्लोरिंग एक्सपर्ट', icon: '🪵' },
+  { id: 'Tank & Sump Cleaner', label: 'Tank & Sump Cleaner', labelHi: 'टैंक और संप सफाई', icon: '🧼' }
 ];
 
 const LOCALITY_SUGGESTIONS = [
@@ -35,9 +45,9 @@ export default function JoinClient() {
       id: 'welcome-1',
       role: 'assistant',
       content:
-        'नमस्ते! 🙏 मैं कारपेंटरवाला का AI साथी हूँ। यहाँ कारीगरों को सीधे कस्टमर कॉल मिलते हैं वह भी 0% कमीशन पर!\n\nकृपया अपना नाम, काम (कारपेंटर, पेंटर, प्लंबर, इलेक्ट्रीशियन), इलाका और 10 अंकों का मोबाइल नंबर बोलकर या लिखकर बताएं।',
+        'नमस्ते! 🙏 मैं कारपेंटरवाला का AI साथी हूँ। यहाँ कारीगरों को सीधे कस्टमर कॉल मिलते हैं वह भी 0% कमीशन पर!\n\nकृपया अपना नाम, काम (कारपेंटर, पेंटर, इलेक्ट्रीशियन, प्लंबर, वेल्डर, एसी तकनीशियन आदि), इलाका और 10 अंकों का मोबाइल नंबर बोलकर या लिखकर बताएं।',
       contentEn:
-        'Welcome! 🙏 I am Carpenterwala’s AI Assistant. Connect directly with customers across India with 0% commission.\n\nPlease speak or type your full name, trade (carpenter, painter, plumber, electrician), locality, and 10-digit mobile number.',
+        'Welcome! 🙏 I am Carpenterwala’s AI Assistant. Connect directly with customers across India with 0% commission.\n\nPlease speak or type your full name, trade (Carpenter, Painter, Electrician, Plumber, Welder, AC Technician, or any custom trade), locality, and 10-digit mobile number.',
       timestamp: ''
     }
   ]);

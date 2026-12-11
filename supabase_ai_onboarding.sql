@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS public.pro_onboarding_sessions (
   phone_number VARCHAR(10) NOT NULL CHECK (phone_number ~ '^[6-9][0-9]{9}$'),
   email TEXT,
   full_name TEXT NOT NULL,
-  trade TEXT NOT NULL CHECK (LOWER(trade) IN ('carpentry', 'painting', 'plumbing', 'electrical', 'carpenter', 'painter', 'plumber', 'electrician')),
+  trade TEXT NOT NULL CHECK (char_length(btrim(trade)) BETWEEN 2 AND 30),
   city TEXT NOT NULL,
   locality TEXT NOT NULL,
   pincode VARCHAR(6) CHECK (pincode IS NULL OR pincode ~ '^[1-9][0-9]{5}$'),

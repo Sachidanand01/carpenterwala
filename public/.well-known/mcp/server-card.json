@@ -165,7 +165,7 @@
     },
     {
       "name": "onboard_technician_assistant",
-      "description": "Interactive conversational prompt for AI assistants to onboard an Indian tradesperson (carpenter, painter, plumber, electrician) in Hindi or English with zero platform fee."
+      "description": "Interactive conversational prompt for AI assistants to onboard an Indian tradesperson across all supported website trades (Carpenter, Painter, Electrician, Plumber, AC Technician, Mason, Welder, Gardener, Barber, Pest Control, Deep Cleaning, Roofer, Flooring Expert, Tank & Sump Cleaner, or custom trade) in Hindi or English with zero platform fee."
     },
     {
       "name": "organize_warranty_locker",
