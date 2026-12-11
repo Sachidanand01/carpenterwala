@@ -295,29 +295,29 @@ async function runSuite() {
     scopes: ['customer', 'pro']
   });
 
-  // 10a. Customer tools/list hides all Pro Portal tools
+  // 10a. Customer tools/list exposes the full stable 23-tool catalog (runtime role enforcement blocks Pro tools)
   const custListRes = await (await mcpPost(new Request('https://carpenterwala.com/api/mcp', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${customerToken}` },
     body: JSON.stringify({ jsonrpc: '2.0', id: 201, method: 'tools/list' })
   }))).json();
   const custToolNames = (custListRes.result?.tools || []).map(t => t.name);
-  assert(custToolNames.length === 19, 'Customer tools/list returns 19 tools (7 public + 12 customer)', `Actual: ${custToolNames.length}`);
+  assert(custToolNames.length === 23, 'Customer tools/list returns all 23 declared tools', `Actual: ${custToolNames.length}`);
   assert(custToolNames.includes('get_my_bookings'), 'Customer tools/list includes get_my_bookings');
-  assert(!custToolNames.includes('get_my_assigned_jobs'), 'Customer tools/list hides get_my_assigned_jobs');
-  assert(!custToolNames.includes('set_my_availability'), 'Customer tools/list hides set_my_availability');
+  assert(custToolNames.includes('get_my_assigned_jobs'), 'Customer tools/list declares get_my_assigned_jobs');
+  assert(custToolNames.includes('set_my_availability'), 'Customer tools/list declares set_my_availability');
 
-  // 10b. Pro tools/list hides all Customer Portal tools
+  // 10b. Pro tools/list exposes the full stable 23-tool catalog (runtime role enforcement blocks Customer tools)
   const proListRes = await (await mcpPost(new Request('https://carpenterwala.com/api/mcp', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${proToken}` },
     body: JSON.stringify({ jsonrpc: '2.0', id: 202, method: 'tools/list' })
   }))).json();
   const proToolNames = (proListRes.result?.tools || []).map(t => t.name);
-  assert(proToolNames.length === 11, 'Pro tools/list returns 11 tools (7 public + 4 pro)', `Actual: ${proToolNames.length}`);
+  assert(proToolNames.length === 23, 'Pro tools/list returns all 23 declared tools', `Actual: ${proToolNames.length}`);
   assert(proToolNames.includes('get_my_assigned_jobs'), 'Pro tools/list includes get_my_assigned_jobs');
-  assert(!proToolNames.includes('get_my_bookings'), 'Pro tools/list hides get_my_bookings');
-  assert(!proToolNames.includes('get_my_warranties'), 'Pro tools/list hides get_my_warranties');
+  assert(proToolNames.includes('get_my_bookings'), 'Pro tools/list declares get_my_bookings');
+  assert(proToolNames.includes('get_my_warranties'), 'Pro tools/list declares get_my_warranties');
 
   // 10c. Dual-role ('both') tools/list exposes all 23 tools
   const bothListRes = await (await mcpPost(new Request('https://carpenterwala.com/api/mcp', {

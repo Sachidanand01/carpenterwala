@@ -96,20 +96,15 @@ function getSessionId(request) {
 }
 
 /**
- * Filters advertised MCP tools based on the authenticated user's verified role.
- * - Unauthenticated requests (directory crawlers, OAuth discovery, public users) see all tools.
- * - Customer-only sessions see Public + Customer tools (Pro Portal tools hidden).
- * - Pro-only sessions see Public + Pro Portal tools (Customer Portal tools hidden).
- * - Dual-role ('both') sessions see all tools.
+ * Always returns the full canonical MCP tool catalog (all 23 tools) from `tools/list`
+ * so MCP directory crawlers and connected clients (Claude, ChatGPT, Glama) observe a
+ * stable tool surface matching `capabilities.tools.listChanged: false`.
+ *
+ * Role isolation is strictly enforced at runtime in `executeTool()` (returning
+ * `PRO_ROLE_REQUIRED` / `CUSTOMER_ROLE_REQUIRED` without OAuth reconnect loops)
+ * and guided via role-aware `initialize` instructions.
  */
-export function getToolsForContext(auth) {
-  const role = auth?.role;
-  if (role === 'customer') {
-    return MCP_TOOLS.filter(tool => tool.authScope !== 'pro');
-  }
-  if (role === 'pro') {
-    return MCP_TOOLS.filter(tool => tool.authScope !== 'customer');
-  }
+export function getToolsForContext() {
   return MCP_TOOLS;
 }
 
