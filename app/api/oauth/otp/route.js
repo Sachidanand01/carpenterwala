@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { supabaseAdmin } from '@/lib/supabase';
 import { checkWindowRateLimit, getClientIp } from '@/lib/rate-limiter';
 import { encryptToken, decryptToken } from '@/lib/crypto';
-import { createAuthorizationCode, isValidRedirectUri } from '@/lib/oauth';
+import { createAuthorizationCode, DIRECTORY_REVIEWER_EMAIL, isValidRedirectUri } from '@/lib/oauth';
 import { Resend } from 'resend';
 
 const resend = new Resend(process.env.RESEND_API_KEY || 're_placeholder_key_for_build');
@@ -16,6 +16,7 @@ const CORS_HEADERS = {
 
 // Universal Multi-Platform Test Accounts (Claude, ChatGPT, Gemini, Glama, Cursor)
 export const TEST_ACCOUNTS = {
+  [DIRECTORY_REVIEWER_EMAIL]: { role: 'both', name: 'Carpenterwala Directory Reviewer' },
   'test.customer@carpenterwala.com': { role: 'customer', phone: '9800000001', name: 'Aditi Sharma (Demo Customer)' },
   'test.pro@carpenterwala.com': { role: 'pro', phone: '9800000002', name: 'Vikram Sharma (Demo Master Carpenter)', proCode: 'TEST001' },
   '9800000001': { role: 'customer', email: 'test.customer@carpenterwala.com', name: 'Aditi Sharma (Demo Customer)' },
@@ -64,6 +65,7 @@ export async function POST(request) {
     }
 
     const isTestAccount = Boolean(TEST_ACCOUNTS[identifier]);
+    const isDirectoryReviewer = identifier === DIRECTORY_REVIEWER_EMAIL;
 
     if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return NextResponse.json(
@@ -241,7 +243,7 @@ export async function POST(request) {
       let userName = null;
 
       try {
-        if (supabaseAdmin) {
+        if (supabaseAdmin && !isDirectoryReviewer) {
           // 1. Check for professional profile by email or phone
           let proQuery = supabaseAdmin.from('profiles').select('id, name, trade, email, phone');
           if (cleanEmail && mobileNumber) {
@@ -296,13 +298,18 @@ export async function POST(request) {
         if (isTestAccount) {
           role = TEST_ACCOUNTS[identifier].role;
           userName = userName || TEST_ACCOUNTS[identifier].name;
-          if (role === 'pro' && !proId && supabaseAdmin) {
-            const { data: testPro } = await supabaseAdmin.from('profiles').select('id').eq('pro_code', 'TEST001').maybeSingle();
+          if ((role === 'pro' || isDirectoryReviewer) && !proId && supabaseAdmin) {
+            const { data: testPro } = await supabaseAdmin.from('profiles').select('id').eq('pro_code', 'TEST001').eq('is_test', true).maybeSingle();
             if (testPro) proId = testPro.id;
           }
         }
       } catch (dbErr) {
         console.warn('[OAuth] DB lookup non-critical warning:', dbErr.message);
+      }
+
+      if (isDirectoryReviewer && !proId) {
+        return NextResponse.json({ error: 'The sandbox reviewer account is temporarily unavailable.' },
+          { status: 503, headers: CORS_HEADERS });
       }
 
       // Narrow granted OAuth scopes to match the user's verified account role
@@ -321,7 +328,7 @@ export async function POST(request) {
       // Mint Authorization Code
       const code = createAuthorizationCode({
         email: cleanEmail,
-        phone: mobileNumber,
+        phone: isDirectoryReviewer ? null : mobileNumber,
         role,
         proId,
         clientId: clientId || 'claude',

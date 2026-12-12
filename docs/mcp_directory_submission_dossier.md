@@ -653,7 +653,9 @@ Use this checklist before sharing or submitting any remote MCP server to directo
 
 ## 5. Dedicated Directory Reviewer Credentials & Sandbox Test Accounts
 
-For automated platform evaluators and human app directory reviewers (Glama.ai, OpenAI ChatGPT App Directory, Anthropic Claude, Smithery), the following pre-configured, sandboxed accounts are available. Both accounts bypass live SMS delivery using the universal fixed OTP `999999`.
+Use `test.reviewer@carpenterwala.com` for the OpenAI Platform connection and for both authenticated review cases. It uses the existing demo code `999999` and can grant both `customer` and `pro` in one session. Customer tools use the demo homeowner data, and professional tools use the `TEST001` sandbox profile. Enter the login instructions in the draft's **Review details**.
+
+The single-role demo accounts below are available for testing each role independently. Both use the same demo code.
 
 ### Account A: Verified Homeowner (Customer Scope)
 - **Role / Scope:** `customer` (Appliance warranties, warranty upload tickets, service job bookings, pro reviews)
