@@ -24,7 +24,7 @@ npm run mcp:build
 This generates `deploy/carpenterwala-openai-plugin.zip` with all files at the archive root.
 
 ## Uploading to OpenAI Developer Dashboard
-1. Use `deploy/carpenterwala-openai-submission-v1.1.2-india.zip` in [OpenAI Platform Plugins](https://platform.openai.com/plugins). It declares the OpenAI endpoint and retains the India listing, walkthrough, and review cases. For a draft already bound to `/api/mcp`, ask OpenAI support to change the server URL, as described in the [submission guide](https://developers.openai.com/plugins/deploy/submission).
+1. In [OpenAI Platform Plugins](https://platform.openai.com/plugins), use `deploy/carpenterwala-openai-submission-v1.1.3-india-existing-draft.zip` for the existing Carpenterwala draft bound to `/api/mcp`. For a new submission using `/api/mcp/openai`, use `deploy/carpenterwala-openai-submission-v1.1.2-india.zip`. Both packages include the India listing, walkthrough, and review cases. The [submission guide](https://developers.openai.com/plugins/deploy/submission) explains the URL restriction on existing drafts.
 2. In **MCPs**, check the domain-verification status. If the portal asks for verification, confirm its token matches the plain-text response at the URL shown in the draft.
 3. Connect or reconnect with `test.reviewer@carpenterwala.com`. The directory reviewer can grant both `customer` and `pro` on one connection and uses the existing sandbox warranty and job data. Use the same login for both review cases, and enter the reviewer sign-in instructions in **Review details**.
 4. Wait for the tool scan, resolve required findings, and verify the review cases in ChatGPT. Submit the draft for review once the required checks pass.
