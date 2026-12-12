@@ -22,11 +22,11 @@ These tools change data or reach other people. Claude should confirm with you be
 
 | Tool | Who | What it does, in plain words |
 |---|---|---|
-| `start_carpenterwala_onboarding` | Anyone | **Creates** a pending sign-up for a technician (name, phone, email, trade, city) and returns a private upload link valid for 60 minutes. It does not send SMS or email and does not publish a profile yet. |
+| `create_professional_onboarding_session` | Anyone | **Creates** a pending sign-up for a technician (name, phone, email, trade, city) and returns a private upload link valid for 60 minutes. It does not send SMS or email and does not publish a profile yet. |
 | `request_service_callback` | Anyone | **Sends** your name, phone number, area and problem description to Carpenterwala as a service request, so a verified professional can phone you back. |
 | `book_service_job` | Signed-in customer | **Sends** a booking with your name, phone, area and job details to verified professionals in that trade, who may call you. |
-| `cancel_service_booking` | Signed-in customer | **Cancels** one of your bookings (marks it cancelled; the history is kept). Cannot be undone from Claude. |
-| `reschedule_service_booking` | Signed-in customer | **Changes** the requested date or time of one of your bookings. |
+| `mark_booking_cancelled` | Signed-in customer | **Cancels** one of your bookings (marks it cancelled; the history is kept). Cannot be undone from Claude. |
+| `request_booking_reschedule` | Signed-in customer | **Changes** the requested date or time of one of your bookings. |
 | `submit_pro_review` | Signed-in customer | **Publishes** a star rating and written review of a professional on their public profile. Reviews cannot be edited afterwards. |
 | `register_warranty` | Signed-in customer | **Saves** a new appliance warranty record to your private locker. |
 | `update_warranty` | Signed-in customer | **Changes** details of one of your saved warranties. |
@@ -47,7 +47,7 @@ These tools only look up information and change nothing.
 | `search_verified_pros` | Anyone | Lists verified professionals by trade and area. |
 | `get_service_rate_card` | Anyone | Shows standard labor prices. |
 | `calculate_service_estimate` | Anyone | Calculates paint, water-leak or electricity estimates. |
-| `get_payment_and_invoice_policy` | Anyone | Explains how payment works (direct to the technician, 0% commission). |
+| `get_direct_payment_guidance` | Anyone | Explains how payment works (direct to the technician, 0% commission). |
 | `get_my_bookings` | Signed-in customer | Lists your bookings. |
 | `get_my_warranties` | Signed-in customer | Lists your saved warranties. |
 | `ocr_warranty_document` | Signed-in customer | Reads details from a receipt photo you provide (nothing is saved). |

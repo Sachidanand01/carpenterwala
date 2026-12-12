@@ -60,7 +60,8 @@ Carpenterwala is India's verified home improvement marketplace connecting homeow
 Carpenterwala implements the Model Context Protocol (MCP) and OpenAPI 3.1 specification for autonomous AI agent discovery and tool execution across OpenAI ChatGPT, Anthropic Claude, Google Gemini, and Perplexity AI.
 
 ### Protocol Endpoints
-- Remote MCP Server (JSON-RPC 2.0 / SSE, No Auth / Session-Based, CORS-enabled): `https://carpenterwala.com/api/mcp`
+- Remote MCP server for Claude, Glama, and custom ChatGPT connections: `https://carpenterwala.com/api/mcp`
+- MCP server for the OpenAI directory package: `https://carpenterwala.com/api/mcp/openai`
 - MCP Server Card Manifest: `https://carpenterwala.com/.well-known/mcp/server-card.json`
 - OpenAPI 3.1 Spec for Custom GPT & Agent Actions: `https://carpenterwala.com/api/mcp/openapi.json`
 - REST Tool Route: `https://carpenterwala.com/api/mcp/tools/{toolName}`
@@ -68,7 +69,7 @@ Carpenterwala implements the Model Context Protocol (MCP) and OpenAPI 3.1 specif
 
 ### JSON-RPC 2.0 Discovery Methods
 - `initialize`: Returns protocol version (`2024-11-05`), server name (`carpenterwala-mcp-server`), and tool capabilities.
-- `tools/list`: Lists all 16 active production tools and their JSON Schemas.
+- `tools/list`: Returns the same 23 tool names and input schemas on both MCP endpoints.
 - `tools/call`: Executes a tool with provided arguments and returns standard MCP text + structuredContent payloads.
 
 ### Authentication & Security Specs (OAuth 2.1)
@@ -81,10 +82,10 @@ Carpenterwala implements the Model Context Protocol (MCP) and OpenAPI 3.1 specif
   - `pro`: Access assigned leads, active work orders, availability, and performance dashboard.
 - Verification: 10-Digit Indian Mobile Number + Instant SMS OTP (Zero password friction).
 
-### Tool Registry & Purpose (22 Active Tools)
+### Tool Registry & Purpose (23 Active Tools)
 
 #### A. Public Marketplace & Onboarding Tools (7 Tools — No Auth Required)
-1. `start_carpenterwala_onboarding`:
+1. `create_professional_onboarding_session`:
    - Starts Pan-India 0% commission onboarding for carpenters, painters, plumbers, and electricians (`phone_number`, `email` [required for website login & OTP], `full_name`, `trade`, `city`, `locality`, optional `pincode`, `experience_years`).
    - Generates a short `session_token` and magic upload link (`https://carpenterwala.com/v/{token}`) valid for **60 minutes**.
    - **Dual-Handoff Response**: Returns both a mobile-first clickable magic link (`"Tap Here to Upload"`) for Android/mobile users (no login required, 7 Indian languages: English, हिन्दी, ಕನ್ನಡ, தமிழ், తెలుగు, मराठी, বাংলা, auto-compressed `<600KB` camera uploads) AND a desktop-friendly QR code of `verify_url`.
@@ -102,45 +103,48 @@ Carpenterwala implements the Model Context Protocol (MCP) and OpenAPI 3.1 specif
    - Computes wall painting square footage & paint liters, tap drip water wastage (litres/₹), or appliance power consumption.
 6. `request_service_callback`:
    - Logs customer service inquiries and dispatches direct leads to local handymen with 60-90 min response time.
-7. `get_payment_and_invoice_policy`:
+7. `get_direct_payment_guidance`:
    - Explains Carpenterwala's 0% platform commission model, peer-to-peer settlement (direct Cash or UPI to the technician upon 100% satisfactory job completion), and clarifies that Carpenterwala does not process payments, escrow funds, or generate corporate labor tax invoices.
 
-#### B. Authenticated Customer Tools (11 Tools — Scope: `customer`)
+#### B. Authenticated Customer Tools (12 Tools — Scope: `customer`)
 8. `get_my_warranties`:
    - Retrieves all registered appliance warranties, purchase dates, warranty coverage duration, expiry countdowns, and signed document view links for the authenticated homeowner.
 9. `get_warranty_upload_ticket`:
    - Generates a secure pre-signed direct upload ticket for attaching a receipt, bill, or warranty card scan to the customer's digital warranty locker without passing heavy Base64 data through LLM contexts. Targets the dedicated private `warranties` bucket.
-10. `register_warranty`:
+10. `ocr_warranty_document`:
+    - Extracts warranty and purchase details from a receipt, invoice, or warranty document for the signed-in customer to review.
+11. `register_warranty`:
     - Registers a new appliance warranty in the customer's Carpenterwala digital vault with extracted bill details (`applianceName`, `category`, `purchaseDate`, `warrantyDurationMonths`, `receiptStoragePath`, `notes`), automatically calculating expiration dates and days remaining.
-11. `update_warranty`:
+12. `update_warranty`:
     - Updates or corrects appliance warranty information (e.g. correcting OCR scan errors, updating appliance names, purchase dates, warranty duration, or notes) in the customer's digital warranty locker.
-12. `delete_warranty`:
+13. `delete_warranty`:
     - Permanently removes an obsolete, duplicate, or expired appliance warranty record from the customer's digital warranty vault.
-13. `get_my_bookings`:
+14. `get_my_bookings`:
     - Retrieves the authenticated homeowner's active, pending, and past home repair service requests and bookings with assigned technician details.
-14. `book_service_job`:
+15. `book_service_job`:
     - Directly books a verified carpenter, painter, plumber, or electrician for the authenticated homeowner without re-entering contact details.
-15. `cancel_service_booking`:
+16. `mark_booking_cancelled`:
     - Cancels an active home repair booking in the system and returns the assigned service professional's direct contact number with instructions to call them directly so the on-site technician is informed immediately.
-16. `reschedule_service_booking`:
+17. `request_booking_reschedule`:
     - Requests a new preferred date/time for an active home service booking and provides the assigned professional's direct phone number so the homeowner can call to align schedules directly without disrupting on-site work.
-17. `get_professional_contact_channel`:
+18. `get_professional_contact_channel`:
     - Retrieves the direct phone number of the assigned professional for an active booking. Enforces Carpenterwala's Phone-First policy: in-app text messaging is disabled because technicians work on active job sites with power tools and cannot safely check screens or be distracted while on duty.
-18. `submit_pro_review`:
+19. `submit_pro_review`:
     - Submits a verified customer star rating (1-5) and feedback for a service professional after a completed job, publishing it directly to their public profile with a "Verified Hiring" trust badge and recalculating their aggregate rating.
 
 #### C. Authenticated Service Professional Tools (4 Tools — Scope: `pro`)
-19. `get_my_assigned_jobs`:
+20. `get_my_assigned_jobs`:
     - Retrieves assigned customer repair leads, active work orders, customer contact details, and scheduled tasks for the logged-in professional.
-20. `update_job_status`:
+21. `update_job_status`:
     - Updates the lifecycle state of an assigned job (`contacted`, `in-progress`, `completed`, `cancelled`) with optional completion notes.
-21. `get_my_pro_dashboard`:
+22. `get_my_pro_dashboard`:
     - Retrieves the logged-in technician's performance dashboard, verified badge status, public profile URL, average customer rating, total leads received, and commission tier (0%).
-22. `set_my_availability`:
+23. `set_my_availability`:
     - Toggles the technician's availability status to start or pause receiving new customer dispatch leads in their service cluster.
 
 ## 6. Machine-Readable Knowledge Endpoints
 - Remote MCP Server: https://carpenterwala.com/api/mcp
+- OpenAI Directory MCP Server: https://carpenterwala.com/api/mcp/openai
 - MCP Server Card: https://carpenterwala.com/.well-known/mcp/server-card.json
 - OpenAPI 3.1 Spec: https://carpenterwala.com/api/mcp/openapi.json
 - OAuth 2.1 Discovery: https://carpenterwala.com/.well-known/oauth-authorization-server

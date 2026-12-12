@@ -44,8 +44,8 @@
   },
   "tools": [
     {
-      "name": "start_carpenterwala_onboarding",
-      "title": "Start Carpenterwala Pro Onboarding (Pan-India 0% Commission)"
+      "name": "create_professional_onboarding_session",
+      "title": "Create professional onboarding session"
     },
     {
       "name": "check_onboarding_status",
@@ -100,20 +100,20 @@
       "title": "Book Verified Home Repair Service (Customer Auth)"
     },
     {
-      "name": "cancel_service_booking",
-      "title": "Cancel Service Booking & Contact Pro (Customer Auth)"
+      "name": "mark_booking_cancelled",
+      "title": "Mark booking cancelled"
     },
     {
-      "name": "reschedule_service_booking",
-      "title": "Reschedule Service Booking & Contact Pro (Customer Auth)"
+      "name": "request_booking_reschedule",
+      "title": "Request booking reschedule"
     },
     {
       "name": "get_professional_contact_channel",
       "title": "Get Direct Professional Contact Channel (Customer Auth)"
     },
     {
-      "name": "get_payment_and_invoice_policy",
-      "title": "Get Payment, Billing & Invoice Guidelines (0% Commission)"
+      "name": "get_direct_payment_guidance",
+      "title": "Get direct payment and receipt guidance"
     },
     {
       "name": "submit_pro_review",

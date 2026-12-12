@@ -1,5 +1,5 @@
 import { getProtectedResourceMetadata } from '../../../route.js';
-import { OPENAI_MCP_PATH } from '../../../../../../lib/mcp/openai-tools.js';
+import { OPENAI_MCP_PATH } from '../../../../../../lib/mcp/tool-catalog.js';
 
 export { OPTIONS } from '../../../route.js';
 

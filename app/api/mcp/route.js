@@ -5,7 +5,7 @@ import { executeTool } from '../../../lib/mcp/tool-handlers.js';
 import { MCP_RESOURCES, readResource, MCP_PROMPTS, getPrompt } from '../../../lib/mcp/resources-and-prompts.js';
 import { checkWindowRateLimit, getClientIp, buildRateLimitHeaders } from '../../../lib/rate-limiter.js';
 import { verifyOAuthAccessToken } from '../../../lib/oauth.js';
-import { getOriginalToolName, OPENAI_MCP_PATH, OPENAI_MCP_TOOLS, useOpenAiToolNames } from '../../../lib/mcp/openai-tools.js';
+import { getToolHandlerName, MCP_TOOL_CATALOG, OPENAI_MCP_PATH, useCanonicalToolNames } from '../../../lib/mcp/tool-catalog.js';
 
 export const SUPPORTED_PROTOCOL_VERSIONS = [
   '2024-11-05',
@@ -106,7 +106,7 @@ function getSessionId(request) {
  * and guided via role-aware `initialize` instructions.
  */
 export function getToolsForContext() {
-  return MCP_TOOLS;
+  return MCP_TOOL_CATALOG;
 }
 
 /**
@@ -147,7 +147,7 @@ function buildToolAuthResult(result, scope, requestOrigin, isOpenAi) {
 // GET /api/mcp — Server discovery or SSE stream
 export async function GET(request) {
   const isOpenAi = new URL(request.url).pathname === OPENAI_MCP_PATH;
-  const tools = isOpenAi ? OPENAI_MCP_TOOLS : getToolsForContext();
+  const tools = getToolsForContext();
   const accept = request.headers.get('accept') || '';
   const sessionId = getSessionId(request);
 
@@ -285,7 +285,7 @@ export async function POST(request) {
         case 'initialize': {
           const clientProtocolVersion = effectiveParams?.protocolVersion;
           const negotiatedVersion = negotiateProtocolVersion(clientProtocolVersion);
-          const instructions = buildInitializeInstructions(context.auth);
+          const instructions = useCanonicalToolNames(buildInitializeInstructions(context.auth));
 
           return {
             jsonrpc: '2.0',
@@ -294,7 +294,7 @@ export async function POST(request) {
               protocolVersion: negotiatedVersion,
               capabilities: SERVER_CAPABILITIES,
               serverInfo: SERVER_INFO,
-              instructions: isOpenAi ? useOpenAiToolNames(instructions) : instructions
+              instructions
             }
           };
         }
@@ -312,7 +312,7 @@ export async function POST(request) {
             jsonrpc: '2.0',
             id: rpcId,
             result: {
-              tools: isOpenAi ? OPENAI_MCP_TOOLS : getToolsForContext()
+              tools: getToolsForContext()
             }
           };
         }
@@ -330,7 +330,7 @@ export async function POST(request) {
           }
 
           try {
-            const handlerName = isOpenAi ? getOriginalToolName(toolName) : toolName;
+            const handlerName = getToolHandlerName(toolName);
             const toolResult = await executeTool(handlerName, toolArgs, context);
             if (toolResult?.error === 'AUTH_REQUIRED' || toolResult?.error === 'INSUFFICIENT_SCOPE') {
               const scope = MCP_TOOLS.find(({ name }) => name === handlerName)?.authScope;
@@ -404,10 +404,8 @@ export async function POST(request) {
 
           try {
             const resourceResult = await readResource(uri, context);
-            if (isOpenAi) {
-              for (const content of resourceResult.contents) {
-                if (typeof content.text === 'string') content.text = useOpenAiToolNames(content.text);
-              }
+            for (const content of resourceResult.contents) {
+              if (typeof content.text === 'string') content.text = useCanonicalToolNames(content.text);
             }
             return {
               jsonrpc: '2.0',
@@ -445,10 +443,8 @@ export async function POST(request) {
 
           try {
             const promptResult = getPrompt(promptName, effectiveParams?.arguments || {});
-            if (isOpenAi) {
-              for (const { content } of promptResult.messages) {
-                if (typeof content.text === 'string') content.text = useOpenAiToolNames(content.text);
-              }
+            for (const { content } of promptResult.messages) {
+              if (typeof content.text === 'string') content.text = useCanonicalToolNames(content.text);
             }
             return {
               jsonrpc: '2.0',
