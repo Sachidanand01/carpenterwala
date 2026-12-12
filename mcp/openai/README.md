@@ -5,7 +5,7 @@ This folder maintains configuration for the [OpenAI Developer Plugins & MCP Dire
 ## Specifications
 - **Format:** Agent Plugins portable package (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`)
 - **Remote MCP URL:** `https://carpenterwala.com/api/mcp` (Streamable HTTP / SSE)
-- **Authentication:** OAuth 2.1 (Discovered via `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`)
+- **Authentication:** Mixed anonymous and OAuth 2.1 access with dynamic client registration. Discovery metadata is available at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`.
 
 ## Files
 - `plugin.json`: Root manifest with `displayName` (<= 30 chars), `shortDescription` (<= 30 chars), and `com.openai` extension.
@@ -24,8 +24,7 @@ npm run mcp:build
 This generates `deploy/carpenterwala-openai-plugin.zip` with all files at the archive root.
 
 ## Uploading to OpenAI Developer Dashboard
-1. Go to [developers.openai.com/plugins](https://developers.openai.com/plugins).
-2. Click **Create plugin** / **Upload new or existing plugin**.
-3. Select your verified developer identity.
-4. Upload `deploy/carpenterwala-openai-plugin.zip`.
-5. Run automated validation, test in playground, and click **Submit for Review**.
+1. Open the existing Carpenterwala draft in [OpenAI Platform Plugins](https://platform.openai.com/plugins). If the draft shows **No authentication**, upload `deploy/carpenterwala-openai-submission-v1.1.1-india.zip` to that draft. It includes the mixed OAuth configuration, India listing, walkthrough, and review cases.
+2. In **MCPs**, compare the current challenge token with `public/.well-known/openai-apps-challenge`. Deploy the file so `https://carpenterwala.com/.well-known/openai-apps-challenge` serves the exact token as plain text, then click **Verify Domain**.
+3. Connect or reconnect with the dedicated demo customer when the portal requires `customer`. Customer and professional accounts grant their respective scopes. Use the demo professional for the pro-only review case, and enter the reviewer sign-in instructions in **Review details**.
+4. Wait for the tool scan, resolve required findings, and verify the review cases in ChatGPT. Submit the draft for review once the required checks pass.

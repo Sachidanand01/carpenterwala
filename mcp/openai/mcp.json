@@ -3,7 +3,20 @@
   "mcpServers": {
     "carpenterwala": {
       "type": "streamable-http",
-      "url": "https://carpenterwala.com/api/mcp"
+      "url": "https://carpenterwala.com/api/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "mixed",
+            "authorizationUrl": "https://carpenterwala.com/oauth/authorize",
+            "tokenUrl": "https://carpenterwala.com/api/oauth/token",
+            "registrationUrl": "https://carpenterwala.com/api/oauth/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
     }
   }
 }

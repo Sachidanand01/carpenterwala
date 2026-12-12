@@ -31,6 +31,19 @@ const nextConfig = {
         ],
       },
       {
+        source: '/.well-known/openai-apps-challenge',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'text/plain; charset=utf-8',
+          },
+          {
+            key: 'Cache-Control',
+            value: 'no-store',
+          },
+        ],
+      },
+      {
         source: '/.well-known/security.txt',
         headers: [
           {
