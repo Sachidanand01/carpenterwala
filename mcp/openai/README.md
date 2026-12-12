@@ -4,7 +4,7 @@ This folder maintains configuration for the [OpenAI Developer Plugins & MCP Dire
 
 ## Specifications
 - **Format:** Agent Plugins portable package (`https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`)
-- **Remote MCP URL:** `https://carpenterwala.com/api/mcp` (Streamable HTTP / SSE)
+- **Remote MCP URL:** `https://carpenterwala.com/api/mcp/openai` (Streamable HTTP / SSE)
 - **Authentication:** Mixed anonymous and OAuth 2.1 access with dynamic client registration. Discovery metadata is available at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`.
 
 ## Files
@@ -24,7 +24,7 @@ npm run mcp:build
 This generates `deploy/carpenterwala-openai-plugin.zip` with all files at the archive root.
 
 ## Uploading to OpenAI Developer Dashboard
-1. Open the existing Carpenterwala draft in [OpenAI Platform Plugins](https://platform.openai.com/plugins). If the draft shows **No authentication**, upload `deploy/carpenterwala-openai-submission-v1.1.1-india.zip` to that draft. It includes the mixed OAuth configuration, India listing, walkthrough, and review cases.
-2. In **MCPs**, compare the current challenge token with `public/.well-known/openai-apps-challenge`. Deploy the file so `https://carpenterwala.com/.well-known/openai-apps-challenge` serves the exact token as plain text, then click **Verify Domain**.
+1. Use `deploy/carpenterwala-openai-submission-v1.1.2-india.zip` in [OpenAI Platform Plugins](https://platform.openai.com/plugins). It declares the OpenAI endpoint and retains the India listing, walkthrough, and review cases. For a draft already bound to `/api/mcp`, ask OpenAI support to change the server URL, as described in the [submission guide](https://developers.openai.com/plugins/deploy/submission).
+2. In **MCPs**, check the domain-verification status. If the portal asks for verification, confirm its token matches the plain-text response at the URL shown in the draft.
 3. Connect or reconnect with `test.reviewer@carpenterwala.com`. The directory reviewer can grant both `customer` and `pro` on one connection and uses the existing sandbox warranty and job data. Use the same login for both review cases, and enter the reviewer sign-in instructions in **Review details**.
 4. Wait for the tool scan, resolve required findings, and verify the review cases in ChatGPT. Submit the draft for review once the required checks pass.

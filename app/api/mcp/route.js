@@ -5,6 +5,7 @@ import { executeTool } from '../../../lib/mcp/tool-handlers.js';
 import { MCP_RESOURCES, readResource, MCP_PROMPTS, getPrompt } from '../../../lib/mcp/resources-and-prompts.js';
 import { checkWindowRateLimit, getClientIp, buildRateLimitHeaders } from '../../../lib/rate-limiter.js';
 import { verifyOAuthAccessToken } from '../../../lib/oauth.js';
+import { getOriginalToolName, OPENAI_MCP_PATH, OPENAI_MCP_TOOLS, useOpenAiToolNames } from '../../../lib/mcp/openai-tools.js';
 
 export const SUPPORTED_PROTOCOL_VERSIONS = [
   '2024-11-05',
@@ -125,11 +126,11 @@ function buildInitializeInstructions(auth) {
   return 'Public tools require no authentication. Customer tools (get_my_bookings, get_my_warranties, etc.) are strictly for Homeowners/Customers, while Pro Portal tools (get_my_assigned_jobs, update_job_status, get_my_pro_dashboard, set_my_availability) are strictly for Service Professionals.';
 }
 
-function buildToolAuthResult(result, scope, requestOrigin) {
+function buildToolAuthResult(result, scope, requestOrigin, isOpenAi) {
   const error = result.error === 'INSUFFICIENT_SCOPE' ? 'insufficient_scope' : 'invalid_token';
   const message = error === 'insufficient_scope' ? result.message : 'Connect your Carpenterwala account to continue.';
   const origin = process.env.NODE_ENV === 'production' ? 'https://carpenterwala.com' : requestOrigin;
-  const metadata = `${origin}/.well-known/oauth-protected-resource`;
+  const metadata = `${origin}/.well-known/oauth-protected-resource${isOpenAi ? OPENAI_MCP_PATH : ''}`;
 
   return {
     content: [{ type: 'text', text: message }],
@@ -145,6 +146,8 @@ function buildToolAuthResult(result, scope, requestOrigin) {
 
 // GET /api/mcp — Server discovery or SSE stream
 export async function GET(request) {
+  const isOpenAi = new URL(request.url).pathname === OPENAI_MCP_PATH;
+  const tools = isOpenAi ? OPENAI_MCP_TOOLS : getToolsForContext();
   const accept = request.headers.get('accept') || '';
   const sessionId = getSessionId(request);
 
@@ -156,7 +159,7 @@ export async function GET(request) {
         // Send initial endpoint announcement per MCP SSE transport specification
         const initData = JSON.stringify({
           type: 'endpoint',
-          endpoint: '/api/mcp'
+          endpoint: isOpenAi ? OPENAI_MCP_PATH : '/api/mcp'
         });
         controller.enqueue(encoder.encode(`event: endpoint\ndata: ${initData}\n\n`));
       }
@@ -182,10 +185,10 @@ export async function GET(request) {
     server: SERVER_INFO,
     capabilities: SERVER_CAPABILITIES,
     documentation: 'https://carpenterwala.com/llms.txt',
-    toolsCount: MCP_TOOLS.length,
+    toolsCount: tools.length,
     resourcesCount: MCP_RESOURCES.length,
     promptsCount: MCP_PROMPTS.length,
-    tools: MCP_TOOLS.map(t => ({
+    tools: tools.map(t => ({
       name: t.name,
       title: t.title,
       description: t.description
@@ -202,6 +205,7 @@ export async function GET(request) {
 
 // POST /api/mcp — JSON-RPC 2.0 Protocol Handler
 export async function POST(request) {
+  const isOpenAi = new URL(request.url).pathname === OPENAI_MCP_PATH;
   const context = getClientContext(request);
   const sessionId = getSessionId(request);
   const responseHeaders = {
@@ -211,7 +215,7 @@ export async function POST(request) {
 
   // IP-based rate limit: Max 60 MCP JSON-RPC calls per hour per IP
   const ipRate = checkWindowRateLimit({
-    key: `mcp-rpc-ip:${context.ip}`,
+    key: `${isOpenAi ? 'openai-mcp-rpc-ip' : 'mcp-rpc-ip'}:${context.ip}`,
     maxAttempts: 60,
     windowMs: 60 * 60 * 1000
   });
@@ -281,6 +285,7 @@ export async function POST(request) {
         case 'initialize': {
           const clientProtocolVersion = effectiveParams?.protocolVersion;
           const negotiatedVersion = negotiateProtocolVersion(clientProtocolVersion);
+          const instructions = buildInitializeInstructions(context.auth);
 
           return {
             jsonrpc: '2.0',
@@ -289,7 +294,7 @@ export async function POST(request) {
               protocolVersion: negotiatedVersion,
               capabilities: SERVER_CAPABILITIES,
               serverInfo: SERVER_INFO,
-              instructions: buildInitializeInstructions(context.auth)
+              instructions: isOpenAi ? useOpenAiToolNames(instructions) : instructions
             }
           };
         }
@@ -307,7 +312,7 @@ export async function POST(request) {
             jsonrpc: '2.0',
             id: rpcId,
             result: {
-              tools: getToolsForContext(context.auth)
+              tools: isOpenAi ? OPENAI_MCP_TOOLS : getToolsForContext()
             }
           };
         }
@@ -325,11 +330,12 @@ export async function POST(request) {
           }
 
           try {
-            const toolResult = await executeTool(toolName, toolArgs, context);
+            const handlerName = isOpenAi ? getOriginalToolName(toolName) : toolName;
+            const toolResult = await executeTool(handlerName, toolArgs, context);
             if (toolResult?.error === 'AUTH_REQUIRED' || toolResult?.error === 'INSUFFICIENT_SCOPE') {
-              const scope = MCP_TOOLS.find(({ name }) => name === toolName)?.authScope;
+              const scope = MCP_TOOLS.find(({ name }) => name === handlerName)?.authScope;
               if (scope) {
-                return { jsonrpc: '2.0', id: rpcId, result: buildToolAuthResult(toolResult, scope, context.origin) };
+                return { jsonrpc: '2.0', id: rpcId, result: buildToolAuthResult(toolResult, scope, context.origin, isOpenAi) };
               }
             }
             const contentBlocks = [
@@ -398,6 +404,11 @@ export async function POST(request) {
 
           try {
             const resourceResult = await readResource(uri, context);
+            if (isOpenAi) {
+              for (const content of resourceResult.contents) {
+                if (typeof content.text === 'string') content.text = useOpenAiToolNames(content.text);
+              }
+            }
             return {
               jsonrpc: '2.0',
               id: rpcId,
@@ -434,6 +445,11 @@ export async function POST(request) {
 
           try {
             const promptResult = getPrompt(promptName, effectiveParams?.arguments || {});
+            if (isOpenAi) {
+              for (const { content } of promptResult.messages) {
+                if (typeof content.text === 'string') content.text = useOpenAiToolNames(content.text);
+              }
+            }
             return {
               jsonrpc: '2.0',
               id: rpcId,

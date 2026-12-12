@@ -8,7 +8,7 @@ description: Onboard Indian home service technicians (Carpenter, Painter, Electr
 Use this skill when a tradesperson, artisan, technician, or contractor expresses interest in registering or working with Carpenterwala.
 
 ## Capabilities & Tools
-- **Start Onboarding:** Call `start_carpenterwala_onboarding` with technician details (`phone_number`, `email`, `full_name`, `trade`, `city`, `locality`).
+- **Start Onboarding:** Call `create_professional_onboarding_session` with technician details (`phone_number`, `email`, `full_name`, `trade`, `city`, `locality`).
 - **Explain Benefits:**
   - 100% Zero platform commission — keep every rupee earned.
   - Direct peer-to-peer UPI / Cash payment from homeowners upon completion.

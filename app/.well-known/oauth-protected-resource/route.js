@@ -12,12 +12,16 @@ export async function OPTIONS() {
 }
 
 export async function GET(request) {
+  return getProtectedResourceMetadata(request, '/api/mcp');
+}
+
+export function getProtectedResourceMetadata(request, resourcePath) {
   const host = request.headers.get('host') || 'carpenterwala.com';
   const proto = request.headers.get('x-forwarded-proto') || (host.includes('localhost') ? 'http' : 'https');
   const baseUrl = process.env.NODE_ENV === 'production' ? 'https://carpenterwala.com' : `${proto}://${host}`;
 
   const metadata = {
-    resource: `${baseUrl}/api/mcp`,
+    resource: `${baseUrl}${resourcePath}`,
     authorization_servers: [
       baseUrl
     ],
