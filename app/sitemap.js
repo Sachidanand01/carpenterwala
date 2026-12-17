@@ -33,7 +33,7 @@ export default async function sitemap() {
   // 1. Core static high-intent discovery pages
   const staticHighPriority = [
     {
-      url: `${baseUrl}`,
+      url: `${baseUrl}/`,
       lastModified: buildDate,
       changeFrequency: 'daily',
       priority: 1.0,
@@ -170,16 +170,17 @@ export default async function sitemap() {
     priority: 0.7,
   }));
 
-  // 8. Dynamic Verified Professional Profiles from database
+  // 8. Dynamic Verified Professional Profiles from database (strictly excluding sandbox test profiles)
   let profileRoutes = [];
   try {
     const { data: profiles, error } = await supabase
       .from('profiles')
-      .select('id, pro_code, trade, name, slug, created_at, avatar, verified')
-      .eq('verified', true);
+      .select('id, pro_code, trade, name, slug, created_at, avatar, verified, is_test')
+      .eq('verified', true)
+      .or('is_test.is.null,is_test.eq.false');
     if (!error && profiles) {
       profileRoutes = profiles
-        .filter((profile) => profile && (profile.slug || profile.pro_code))
+        .filter((profile) => profile && !profile.is_test && String(profile.pro_code || '').toUpperCase() !== 'TEST001' && (profile.slug || profile.pro_code))
         .map((profile) => {
           const avatar = sanitizeImageUrl(profile.avatar, baseUrl);
           return {
