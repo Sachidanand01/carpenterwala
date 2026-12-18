@@ -3,23 +3,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import styles from './join.module.css';
-
-const TRADE_OPTIONS = [
-  { id: 'carpentry', label: 'Carpenter', labelHi: 'कारपेंटर' },
-  { id: 'painting', label: 'Painter', labelHi: 'पेंटर' },
-  { id: 'electrical', label: 'Electrician', labelHi: 'इलेक्ट्रीशियन' },
-  { id: 'plumbing', label: 'Plumber', labelHi: 'प्लंबर' },
-  { id: 'AC Technician', label: 'AC Technician', labelHi: 'एसी तकनीशियन' },
-  { id: 'Mason', label: 'Mason', labelHi: 'राजमिस्त्री' },
-  { id: 'Welder', label: 'Welder', labelHi: 'वेल्डर' },
-  { id: 'Gardener', label: 'Gardener', labelHi: 'माली' },
-  { id: 'Barber', label: 'Barber', labelHi: 'नाई' },
-  { id: 'Pest Control', label: 'Pest Control', labelHi: 'पेस्ट कंट्रोल' },
-  { id: 'Deep Cleaning', label: 'Deep Cleaning', labelHi: 'डीप क्लीनिंग' },
-  { id: 'Roofer', label: 'Roofer', labelHi: 'रूफर' },
-  { id: 'Flooring Expert', label: 'Flooring Expert', labelHi: 'फ्लोरिंग एक्सपर्ट' },
-  { id: 'Tank & Sump Cleaner', label: 'Tank & Sump Cleaner', labelHi: 'टैंक और संप सफाई' }
-];
+import {
+  JOIN_LANGUAGES,
+  TRADE_OPTIONS,
+  EXPERIENCE_SUGGESTIONS,
+  getJoinLanguageConfig,
+  getJoinTranslation
+} from './translations';
 
 const LOCALITY_SUGGESTIONS = [
   'Whitefield',
@@ -30,13 +20,6 @@ const LOCALITY_SUGGESTIONS = [
   'Marathahalli',
   'Jayanagar',
   'Hebbal'
-];
-
-const EXPERIENCE_SUGGESTIONS = [
-  { val: 2, label: '2 Years', labelHi: '2 साल' },
-  { val: 5, label: '5 Years', labelHi: '5 साल' },
-  { val: 8, label: '8 Years', labelHi: '8 साल' },
-  { val: 12, label: '10+ Years', labelHi: '10+ साल' }
 ];
 
 const INITIAL_DATA = {
@@ -53,14 +36,22 @@ const INITIAL_DATA = {
 const INITIAL_WELCOME_MESSAGE = {
   id: 'welcome-1',
   role: 'assistant',
-  content:
-    'नमस्ते! मैं कारपेंटरवाला का AI सहायक हूँ। यहाँ कारीगरों को 0% कमीशन पर सीधे कस्टमर कॉल मिलते हैं।\n\nकृपया अपना पूरा नाम, काम (कारपेंटर, पेंटर, इलेक्ट्रीशियन, प्लंबर, वेल्डर, एसी तकनीशियन आदि), इलाका, 10 अंकों का मोबाइल नंबर और ईमेल बोलकर या लिखकर बताएं।',
-  contentEn:
-    'Welcome! I am Carpenterwala’s AI Assistant. Connect directly with customers across India with 0% commission.\n\nPlease speak or type your full name, trade (Carpenter, Painter, Electrician, Plumber, Welder, AC Technician, or any custom trade), locality, 10-digit mobile number, and email address.',
+  isWelcome: true,
+  content: getJoinTranslation('en').welcomeMessage,
   timestamp: ''
 };
 
 /* ── Unified Monochrome SVG Glyphs (1.75px stroke, single currentColor) ── */
+function SvgGlobe({ size = 15 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+      <path d="M2 12h20" />
+    </svg>
+  );
+}
+
 function SvgMic({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -243,18 +234,19 @@ function SvgAlert({ size = 15 }) {
   );
 }
 
-function formatTradeLabel(rawTrade) {
+function formatTradeLabel(rawTrade, langCode = 'en') {
   if (!rawTrade) return '';
   const trimmed = String(rawTrade).trim();
   const match = TRADE_OPTIONS.find(
     (t) => t.id.toLowerCase() === trimmed.toLowerCase() || t.label.toLowerCase() === trimmed.toLowerCase()
   );
-  if (match) return match.label;
+  if (match) return match.labels[langCode] || match.label;
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
 export default function JoinClient() {
-  const [lang, setLang] = useState('hi'); // 'hi' (Hindi/Hinglish) or 'en' (English)
+  // Default to English ('en'); user can switch anytime across all 7 Indian languages
+  const [lang, setLang] = useState('en');
   const [messages, setMessages] = useState([INITIAL_WELCOME_MESSAGE]);
 
   const [inputMessage, setInputMessage] = useState('');
@@ -271,14 +263,14 @@ export default function JoinClient() {
   const [pollStatus, setPollStatus] = useState('IDLE'); // IDLE | POLLING | VERIFIED | EXPIRED | ERROR
   const [verifiedProfile, setVerifiedProfile] = useState(null);
 
-  // UI ergonomics state (zero impact on API contracts)
+  // UI ergonomics state
   const [showAllTrades, setShowAllTrades] = useState(false);
   const [selectedQuickTab, setSelectedQuickTab] = useState(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState('');
   const [copiedUrl, setCopiedUrl] = useState(false);
-  const [focusedFieldHint, setFocusedFieldHint] = useState('');
+  const [focusedFieldKey, setFocusedFieldKey] = useState('');
 
   const messagesViewportRef = useRef(null);
   const inputRef = useRef(null);
@@ -288,6 +280,9 @@ export default function JoinClient() {
   const handleSendMessageRef = useRef(null);
   const messagesRef = useRef(messages);
   const currentDataRef = useRef(currentData);
+
+  const langConfig = getJoinLanguageConfig(lang);
+  const t = getJoinTranslation(lang);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -302,9 +297,11 @@ export default function JoinClient() {
     const text = typeof textToSend === 'string' ? textToSend.trim() : inputMessage.trim();
     if (!text || isSending) return;
 
+    const currentT = getJoinTranslation(lang);
+
     setInputMessage('');
     setSpeechError('');
-    setFocusedFieldHint('');
+    setFocusedFieldKey('');
     setStatusFeedback('');
     setIsSending(true);
 
@@ -324,7 +321,10 @@ export default function JoinClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: text,
-          messages: updatedHistory.map((m) => ({ role: m.role, content: m.content })),
+          messages: updatedHistory.map((m) => ({
+            role: m.role,
+            content: m.isWelcome ? currentT.welcomeMessage : m.content
+          })),
           current_data: currentDataRef.current,
           lang
         })
@@ -364,10 +364,7 @@ export default function JoinClient() {
       const errorMsg = {
         id: `err-${Date.now()}`,
         role: 'assistant',
-        content:
-          lang === 'hi'
-            ? 'माफ़ कीजिये, संदेश भेजने में समस्या हुई। कृपया दोबारा प्रयास करें।'
-            : 'Sorry, there was an issue sending your message. Please try again.',
+        content: currentT.sendError,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages((prev) => [...prev, errorMsg]);
@@ -392,7 +389,7 @@ export default function JoinClient() {
     });
   }, [messages, interimTranscript, onboardingSession, pollStatus, isSending]);
 
-  // Initialize Web Speech API
+  // Initialize Web Speech API with selected language locale
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -401,12 +398,15 @@ export default function JoinClient() {
       return;
     }
 
+    const activeConfig = getJoinLanguageConfig(lang);
+    const activeT = getJoinTranslation(lang);
+
     try {
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
-      recognition.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
+      recognition.lang = activeConfig.speechLocale;
 
       recognition.onstart = () => {
         setIsListening(true);
@@ -445,23 +445,11 @@ export default function JoinClient() {
         setInterimTranscript('');
 
         if (event.error === 'not-allowed') {
-          setSpeechError(
-            lang === 'hi'
-              ? 'कृपया ब्राउज़र में माइक्रोफ़ोन की अनुमति (Permission) दें।'
-              : 'Please allow microphone access in your browser.'
-          );
+          setSpeechError(activeT.speechNotAllowed);
         } else if (event.error === 'no-speech') {
-          setSpeechError(
-            lang === 'hi'
-              ? 'आवाज़ सुनाई नहीं दी। कृपया फिर से बोलें।'
-              : 'No speech was detected. Please try again.'
-          );
+          setSpeechError(activeT.speechNoSpeech);
         } else {
-          setSpeechError(
-            lang === 'hi'
-              ? 'माइक्रोफ़ोन त्रुटि। आप नीचे टाइप भी कर सकते हैं।'
-              : 'Microphone error. You can also type below.'
-          );
+          setSpeechError(activeT.speechGenericError);
         }
       };
 
@@ -491,11 +479,7 @@ export default function JoinClient() {
       : null;
 
     if (!SpeechRecognition) {
-      setSpeechError(
-        lang === 'hi'
-          ? 'आपके ब्राउज़र में वॉइस रिकग्निशन उपलब्ध नहीं है। कृपया टाइप करें।'
-          : 'Voice recognition is not supported in this browser. Please type below.'
-      );
+      setSpeechError(t.speechUnsupported);
       return;
     }
 
@@ -510,7 +494,7 @@ export default function JoinClient() {
           navigator.vibrate(50);
         }
         if (recognitionRef.current) {
-          recognitionRef.current.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
+          recognitionRef.current.lang = langConfig.speechLocale;
           recognitionRef.current.start();
         }
       } catch (err) {
@@ -523,6 +507,13 @@ export default function JoinClient() {
         }
       }
     }
+  };
+
+  // Handle language change cleanly (clears stale error/feedback messages in previous language)
+  const handleLanguageChange = (newLang) => {
+    setLang(newLang);
+    setSpeechError('');
+    setStatusFeedback('');
   };
 
   // Quick Chips Selection helper
@@ -587,18 +578,10 @@ export default function JoinClient() {
       } else if (data.session?.status === 'EXPIRED') {
         setPollStatus('EXPIRED');
       } else {
-        setStatusFeedback(
-          lang === 'hi'
-            ? 'दस्तावेज़ अभी अपलोड नहीं हुए हैं। कृपया ऊपर दिए लिंक पर जाकर आधार कार्ड की फ़ोटो अपलोड करें।'
-            : 'Documents are not uploaded yet. Open the upload link above to submit your Aadhaar card.'
-        );
+        setStatusFeedback(t.statusPendingFeedback);
       }
     } catch (_) {
-      setStatusFeedback(
-        lang === 'hi'
-          ? 'स्टेटस जांचने में समस्या हुई। कृपया कुछ सेकंड बाद दोबारा प्रयास करें।'
-          : 'Could not check status right now. Please try again in a few seconds.'
-      );
+      setStatusFeedback(t.statusErrorFeedback);
     } finally {
       setIsCheckingStatus(false);
     }
@@ -636,7 +619,7 @@ export default function JoinClient() {
     setInterimTranscript('');
     setSpeechError('');
     setStatusFeedback('');
-    setFocusedFieldHint('');
+    setFocusedFieldKey('');
     setShowAllTrades(false);
     setSelectedQuickTab(null);
     setCopiedUrl(false);
@@ -656,44 +639,44 @@ export default function JoinClient() {
     {
       key: 'full_name',
       done: hasName,
-      label: lang === 'hi' ? 'पूरा नाम' : 'Full Name',
+      label: t.fieldName,
       value: hasName ? currentData.full_name : '',
       icon: <SvgUser size={14} />,
-      hint: lang === 'hi' ? 'अपना पूरा नाम लिखें या बोलें (जैसे: रमेश कुमार)' : 'Type or speak your full name (e.g. Ramesh Kumar)'
+      hint: t.hintName
     },
     {
       key: 'trade',
       done: hasTrade,
-      label: lang === 'hi' ? 'मुख्य काम' : 'Trade',
-      value: hasTrade ? formatTradeLabel(currentData.trade) : '',
+      label: t.fieldTrade,
+      value: hasTrade ? formatTradeLabel(currentData.trade, lang) : '',
       icon: <SvgWrench size={14} />,
-      hint: lang === 'hi' ? 'अपना काम चुनें या बोलें (जैसे: कारपेंटर, वेल्डर)' : 'Pick or speak your trade (e.g. Carpenter, Welder)'
+      hint: t.hintTrade
     },
     {
       key: 'locality',
       done: hasLocality,
-      label: lang === 'hi' ? 'इलाका और शहर' : 'Area & City',
+      label: t.fieldLocality,
       value: hasLocality
         ? [currentData.locality, currentData.city].filter(Boolean).join(', ')
         : '',
       icon: <SvgMapPin size={14} />,
-      hint: lang === 'hi' ? 'अपना इलाका लिखें या बोलें (जैसे: Whitefield, Bangalore)' : 'Type or speak your locality (e.g. Whitefield, Bangalore)'
+      hint: t.hintLocality
     },
     {
       key: 'phone_number',
       done: hasPhone,
-      label: lang === 'hi' ? 'मोबाइल नंबर' : 'Mobile Number',
+      label: t.fieldPhone,
       value: hasPhone ? `+91 ${currentData.phone_number}` : '',
       icon: <SvgPhone size={14} />,
-      hint: lang === 'hi' ? 'अपना 10 अंकों का मोबाइल नंबर लिखें (जैसे: 9876543210)' : 'Type or speak your 10-digit mobile number (e.g. 9876543210)'
+      hint: t.hintPhone
     },
     {
       key: 'email',
       done: hasEmail,
-      label: lang === 'hi' ? 'ईमेल पता' : 'Email Address',
+      label: t.fieldEmail,
       value: hasEmail ? currentData.email : '',
       icon: <SvgMail size={14} />,
-      hint: lang === 'hi' ? 'अपना ईमेल पता लिखें (जैसे: ramesh@gmail.com)' : 'Type your email address (e.g. ramesh@gmail.com)'
+      hint: t.hintEmail
     }
   ];
 
@@ -704,13 +687,13 @@ export default function JoinClient() {
   // Determine available quick-suggestion categories
   const quickCategories = [];
   if (!hasTrade) {
-    quickCategories.push({ id: 'trade', label: lang === 'hi' ? 'काम चुनें' : 'Trade' });
+    quickCategories.push({ id: 'trade', label: t.tabTrade });
   }
   if (!hasLocality) {
-    quickCategories.push({ id: 'locality', label: lang === 'hi' ? 'इलाका' : 'Locality' });
+    quickCategories.push({ id: 'locality', label: t.tabLocality });
   }
   if (!currentData.experience_years) {
-    quickCategories.push({ id: 'experience', label: lang === 'hi' ? 'अनुभव' : 'Experience' });
+    quickCategories.push({ id: 'experience', label: t.tabExperience });
   }
 
   const effectiveQuickTab = quickCategories.some((c) => c.id === selectedQuickTab)
@@ -720,22 +703,19 @@ export default function JoinClient() {
   const visibleTrades = showAllTrades ? TRADE_OPTIONS : TRADE_OPTIONS.slice(0, 6);
   const hiddenTradeCount = TRADE_OPTIONS.length - 6;
 
-  // Dynamic helpful placeholder based on next missing field
+  // Dynamic helpful placeholder based on focused or next missing field
+  const focusedField = profileFields.find((f) => f.key === focusedFieldKey);
   const nextMissingField = profileFields.find((f) => !f.done);
   const inputPlaceholder = isListening
-    ? lang === 'hi'
-      ? 'सुन रहे हैं... स्पष्ट बोलें...'
-      : 'Listening... speak clearly...'
-    : focusedFieldHint
-    ? focusedFieldHint
+    ? t.placeholderListening
+    : focusedField
+    ? focusedField.hint
     : nextMissingField && completedCount > 0
     ? nextMissingField.hint
-    : lang === 'hi'
-    ? 'नाम, काम, इलाका, मोबाइल या ईमेल लिखें...'
-    : 'Type or speak name, trade, area, mobile, email...';
+    : t.placeholderDefault;
 
   const handleFieldRowClick = (field) => {
-    setFocusedFieldHint(field.hint);
+    setFocusedFieldKey(field.key);
     if (field.key === 'trade' && !hasTrade) {
       setSelectedQuickTab('trade');
     } else if (field.key === 'locality' && !hasLocality) {
@@ -768,9 +748,7 @@ export default function JoinClient() {
               </span>
             </span>
             {!field.done && (
-              <span className={styles.fieldPending}>
-                {lang === 'hi' ? 'बाकी' : 'Needed'}
-              </span>
+              <span className={styles.fieldPending}>{t.needed}</span>
             )}
           </button>
         </li>
@@ -784,13 +762,9 @@ export default function JoinClient() {
                 <SvgClock size={13} />
               </span>
               <span className={styles.fieldText}>
-                <span className={styles.fieldLabel}>
-                  {lang === 'hi' ? 'अनुभव' : 'Experience'}
-                </span>
+                <span className={styles.fieldLabel}>{t.fieldExperience}</span>
                 <span className={styles.fieldValue}>
-                  {lang === 'hi'
-                    ? `${currentData.experience_years} साल`
-                    : `${currentData.experience_years} years`}
+                  {t.expValueLabel(currentData.experience_years)}
                 </span>
               </span>
             </span>
@@ -801,56 +775,46 @@ export default function JoinClient() {
   );
 
   const renderPollStatusLabel = () => {
-    if (pollStatus === 'VERIFIED') {
-      return lang === 'hi' ? 'प्रोफ़ाइल 100% सत्यापित हो गई' : 'Profile verified and live';
-    }
-    if (pollStatus === 'EXPIRED') {
-      return lang === 'hi' ? 'अपलोड लिंक की समय सीमा समाप्त' : 'Upload link expired';
-    }
-    return lang === 'hi'
-      ? 'आधार अपलोड की प्रतीक्षा (हर 3 सेकंड में जाँच)'
-      : 'Waiting for Aadhaar upload (auto-checking)';
+    if (pollStatus === 'VERIFIED') return t.pollVerified;
+    if (pollStatus === 'EXPIRED') return t.pollExpired;
+    return t.pollWaiting;
   };
 
   return (
-    <section className={styles.page} aria-label={lang === 'hi' ? 'प्रो ऑनबोर्डिंग' : 'Pro Onboarding'}>
+    <section className={styles.page} aria-label={t.pageAria}>
       {/* Top Task Bar (Clean document flow directly under global Navbar) */}
       <div className={styles.topBand}>
-        <h1 className={styles.pageTitle}>
-          {lang === 'hi' ? 'वेरिफाइड प्रो बनकर जुड़ें' : 'Join as a Verified Pro'}
-        </h1>
-        <p className={styles.pageLead}>
-          {lang === 'hi'
-            ? 'बोलकर या लिखकर 5 जानकारी दें — 0% कमीशन पर सीधे ग्राहकों के कॉल पाएं।'
-            : 'Speak or type 5 details to get your 0% commission profile link.'}
-        </p>
+        <h1 className={styles.pageTitle}>{t.pageTitle}</h1>
+        <p className={styles.pageLead}>{t.pageLead}</p>
 
         <div className={styles.topControls}>
-          <div
-            className={styles.langSwitch}
-            role="group"
-            aria-label={lang === 'hi' ? 'भाषा चुनें' : 'Choose language'}
-          >
-            <button
-              type="button"
-              onClick={() => setLang('hi')}
-              aria-pressed={lang === 'hi'}
-              className={`${styles.langBtn} ${lang === 'hi' ? styles.langBtnActive : ''}`}
+          <div className={styles.langSelectWrap}>
+            <span className={styles.langIcon} aria-hidden="true">
+              <SvgGlobe size={15} />
+            </span>
+            <label htmlFor="join-language-select" className={styles.srOnly}>
+              {t.languageLabel}
+            </label>
+            <select
+              id="join-language-select"
+              value={lang}
+              onChange={(e) => handleLanguageChange(e.target.value)}
+              className={styles.langSelect}
+              aria-label={t.languageLabel}
             >
-              हिन्दी
-            </button>
-            <button
-              type="button"
-              onClick={() => setLang('en')}
-              aria-pressed={lang === 'en'}
-              className={`${styles.langBtn} ${lang === 'en' ? styles.langBtnActive : ''}`}
-            >
-              English
-            </button>
+              {JOIN_LANGUAGES.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.optionLabel}
+                </option>
+              ))}
+            </select>
+            <span className={styles.langChevron} aria-hidden="true">
+              <SvgChevronDown size={14} />
+            </span>
           </div>
 
           <Link href="/pro/login" className={styles.loginLink}>
-            <span>{lang === 'hi' ? 'प्रो लॉगिन' : 'Pro Login'}</span>
+            <span>{t.proLogin}</span>
           </Link>
         </div>
       </div>
@@ -867,7 +831,7 @@ export default function JoinClient() {
         >
           <span className={styles.mobileSummaryLeft}>
             <span className={styles.mobileSummaryCount}>
-              {lang === 'hi' ? `जानकारी: ${completedCount}/5` : `Details: ${completedCount}/5`}
+              {t.detailsLabel(completedCount, profileFields.length)}
             </span>
             <span className={styles.mobileTicks} aria-hidden="true">
               {profileFields.map((f) => (
@@ -879,11 +843,7 @@ export default function JoinClient() {
             </span>
           </span>
           <span className={styles.mobileSummaryAction}>
-            <span>
-              {mobileDrawerOpen
-                ? lang === 'hi' ? 'बंद करें' : 'Hide'
-                : lang === 'hi' ? 'देखें' : 'View'}
-            </span>
+            <span>{mobileDrawerOpen ? t.hide : t.view}</span>
             <SvgChevronDown
               size={15}
               className={`${styles.mobileChevron} ${mobileDrawerOpen ? styles.mobileChevronOpen : ''}`}
@@ -895,9 +855,9 @@ export default function JoinClient() {
           <div id="join-mobile-checklist" className={styles.mobileDrawerBody}>
             {renderFieldChecklist()}
             <div style={{ marginTop: '0.75rem', paddingTop: '0.65rem', borderTop: '1px solid var(--join-line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: 'var(--join-muted)' }}>
-              <span>{lang === 'hi' ? 'पहले से रजिस्टर्ड हैं?' : 'Already registered?'}</span>
+              <span>{t.alreadyRegistered}</span>
               <Link href="/pro/login" style={{ color: 'var(--join-accent)', fontWeight: 700 }}>
-                {lang === 'hi' ? 'प्रो लॉगिन →' : 'Pro Login →'}
+                {t.proLogin} →
               </Link>
             </div>
           </div>
@@ -914,14 +874,8 @@ export default function JoinClient() {
                 <SvgMic size={16} />
               </span>
               <div>
-                <h2 className={styles.assistantTitle}>
-                  {lang === 'hi' ? 'कारपेंटरवाला AI सहायक' : 'Carpenterwala Assistant'}
-                </h2>
-                <p className={styles.assistantSub}>
-                  {lang === 'hi'
-                    ? '0% कमीशन • हिन्दी और English वॉइस सपोर्ट'
-                    : '0% commission • Hindi & English voice support'}
-                </p>
+                <h2 className={styles.assistantTitle}>{t.assistantTitle}</h2>
+                <p className={styles.assistantSub}>{t.assistantSub}</p>
               </div>
             </div>
 
@@ -929,7 +883,7 @@ export default function JoinClient() {
               {isListening && (
                 <span className={styles.listeningTag} role="status">
                   <span className={styles.listeningDot} aria-hidden="true" />
-                  <span>{lang === 'hi' ? 'सुन रहा है' : 'Listening'}</span>
+                  <span>{t.listening}</span>
                 </span>
               )}
 
@@ -938,10 +892,10 @@ export default function JoinClient() {
                   type="button"
                   onClick={handleStartOver}
                   className={styles.resetBtn}
-                  aria-label={lang === 'hi' ? 'नई शुरुआत करें' : 'Start over'}
+                  aria-label={t.resetAria}
                 >
                   <SvgRotateCcw size={13} />
-                  <span>{lang === 'hi' ? 'रीसेट' : 'Reset'}</span>
+                  <span>{t.reset}</span>
                 </button>
               )}
             </div>
@@ -957,7 +911,7 @@ export default function JoinClient() {
           >
             {messages.map((msg) => {
               const isUser = msg.role === 'user';
-              const content = lang === 'en' && msg.contentEn ? msg.contentEn : msg.content;
+              const content = msg.isWelcome ? t.welcomeMessage : msg.content;
               const hasCard = Boolean(msg.onboarding);
 
               return (
@@ -991,48 +945,32 @@ export default function JoinClient() {
                         <div className={styles.handoffCard}>
                           <div className={styles.handoffTop}>
                             <div>
-                              <h3 className={styles.handoffTitle}>
-                                {lang === 'hi'
-                                  ? 'आपकी 0% कमीशन प्रोफ़ाइल लिंक तैयार है'
-                                  : 'Your 0% Commission Profile Link is Ready'}
-                              </h3>
-                              <p className={styles.handoffExpiry}>
-                                {lang === 'hi'
-                                  ? 'यह सुरक्षित लिंक 60 मिनट तक वैध है'
-                                  : 'Secure upload link valid for 60 minutes'}
-                              </p>
+                              <h3 className={styles.handoffTitle}>{t.handoffTitle}</h3>
+                              <p className={styles.handoffExpiry}>{t.handoffExpiry}</p>
                             </div>
                           </div>
 
                           <div className={styles.handoffSummary}>
                             <div className={styles.summaryPair}>
-                              <span className={styles.summaryLabel}>
-                                {lang === 'hi' ? 'नाम' : 'Name'}
-                              </span>
+                              <span className={styles.summaryLabel}>{t.summaryName}</span>
                               <span className={styles.summaryValue}>
                                 {msg.onboarding.session?.full_name || currentData.full_name}
                               </span>
                             </div>
                             <div className={styles.summaryPair}>
-                              <span className={styles.summaryLabel}>
-                                {lang === 'hi' ? 'काम' : 'Trade'}
-                              </span>
+                              <span className={styles.summaryLabel}>{t.summaryTrade}</span>
                               <span className={styles.summaryValue}>
-                                {formatTradeLabel(msg.onboarding.session?.trade || currentData.trade)}
+                                {formatTradeLabel(msg.onboarding.session?.trade || currentData.trade, lang)}
                               </span>
                             </div>
                             <div className={styles.summaryPair}>
-                              <span className={styles.summaryLabel}>
-                                {lang === 'hi' ? 'मोबाइल' : 'Mobile'}
-                              </span>
+                              <span className={styles.summaryLabel}>{t.summaryMobile}</span>
                               <span className={styles.summaryValue}>
                                 +91 {msg.onboarding.session?.phone_number || currentData.phone_number}
                               </span>
                             </div>
                             <div className={styles.summaryPair}>
-                              <span className={styles.summaryLabel}>
-                                {lang === 'hi' ? 'इलाका' : 'Location'}
-                              </span>
+                              <span className={styles.summaryLabel}>{t.summaryLocation}</span>
                               <span className={styles.summaryValue}>
                                 {[
                                   msg.onboarding.session?.locality || currentData.locality,
@@ -1044,9 +982,7 @@ export default function JoinClient() {
                             </div>
                             {(msg.onboarding.session?.email || currentData.email) ? (
                               <div className={styles.summaryPair}>
-                                <span className={styles.summaryLabel}>
-                                  {lang === 'hi' ? 'ईमेल' : 'Email'}
-                                </span>
+                                <span className={styles.summaryLabel}>{t.summaryEmail}</span>
                                 <span className={styles.summaryValue}>
                                   {msg.onboarding.session?.email || currentData.email}
                                 </span>
@@ -1063,11 +999,7 @@ export default function JoinClient() {
                               className={styles.primaryUploadBtn}
                             >
                               <SvgUpload size={16} />
-                              <span>
-                                {lang === 'hi'
-                                  ? 'आधार कार्ड अपलोड करें'
-                                  : 'Upload Aadhaar Card'}
-                              </span>
+                              <span>{t.uploadAadhaar}</span>
                             </Link>
 
                             <button
@@ -1076,40 +1008,24 @@ export default function JoinClient() {
                               className={styles.copyBtn}
                             >
                               {copiedUrl ? <SvgCheck size={15} /> : <SvgCopy size={15} />}
-                              <span>
-                                {copiedUrl
-                                  ? lang === 'hi' ? 'कॉपी हो गया' : 'Copied'
-                                  : lang === 'hi' ? 'लिंक कॉपी करें' : 'Copy link'}
-                              </span>
+                              <span>{copiedUrl ? t.copied : t.copyLink}</span>
                             </button>
                           </div>
 
-                          <p className={styles.uploadHint}>
-                            {lang === 'hi'
-                              ? 'बिना पासवर्ड या लॉगिन के खुलेगा • फ़ोन कैमरा से सीधे फ़ोटो अपलोड करें'
-                              : 'Opens without a password • Take a photo directly from your phone camera'}
-                          </p>
+                          <p className={styles.uploadHint}>{t.uploadHint}</p>
 
-                          {/* Expandable QR Code (Always accessible, never clutters mobile screen) */}
+                          {/* Expandable QR Code */}
                           {msg.onboarding.qr_code_url ? (
                             <details className={styles.inlineQrDetails}>
                               <summary className={styles.inlineQrSummary}>
                                 <SvgQr size={15} />
-                                <span>
-                                  {lang === 'hi'
-                                    ? 'कंप्यूटर पर हैं? फ़ोन से स्कैन करने के लिए QR कोड खोलें'
-                                    : 'On a computer? Show QR code to scan with your phone'}
-                                </span>
+                                <span>{t.qrToggleLabel}</span>
                               </summary>
                               <div className={styles.inlineQrBody}>
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src={msg.onboarding.qr_code_url}
-                                  alt={
-                                    lang === 'hi'
-                                      ? 'दस्तावेज़ अपलोड करने के लिए QR कोड स्कैन करें'
-                                      : 'Scan QR code to upload Aadhaar document'
-                                  }
+                                  alt={t.qrAlt}
                                   className={styles.qrImage}
                                 />
                                 <span className={styles.verifyUrlText}>
@@ -1147,11 +1063,7 @@ export default function JoinClient() {
                                 className={styles.checkNowBtn}
                               >
                                 <SvgRefresh size={13} />
-                                <span>
-                                  {isCheckingStatus
-                                    ? lang === 'hi' ? 'जाँच हो रही है...' : 'Checking...'
-                                    : lang === 'hi' ? 'अभी चेक करें' : 'Check status'}
-                                </span>
+                                <span>{isCheckingStatus ? t.checking : t.checkStatus}</span>
                               </button>
                             )}
                           </div>
@@ -1165,16 +1077,8 @@ export default function JoinClient() {
                           {/* Verified Celebratory Banner */}
                           {pollStatus === 'VERIFIED' && (
                             <div className={styles.verifiedBanner}>
-                              <h4 className={styles.verifiedHeading}>
-                                {lang === 'hi'
-                                  ? 'बधाई हो! आपकी प्रोफ़ाइल लाइव है'
-                                  : 'Your profile is now live'}
-                              </h4>
-                              <p className={styles.verifiedSub}>
-                                {lang === 'hi'
-                                  ? 'अब आपके इलाके के ग्राहक आपको सीधे 0% कमीशन पर कॉल कर सकते हैं।'
-                                  : 'Customers in your area can now call you directly with 0% commission.'}
-                              </p>
+                              <h4 className={styles.verifiedHeading}>{t.verifiedHeading}</h4>
+                              <p className={styles.verifiedSub}>{t.verifiedSub}</p>
                               {verifiedProfile?.profile_url && (
                                 <Link
                                   href={verifiedProfile.profile_url}
@@ -1182,11 +1086,7 @@ export default function JoinClient() {
                                   rel="noopener noreferrer"
                                   className={styles.verifiedCta}
                                 >
-                                  <span>
-                                    {lang === 'hi'
-                                      ? 'अपनी प्रोफ़ाइल देखें'
-                                      : 'View public profile'}
-                                  </span>
+                                  <span>{t.viewPublicProfile}</span>
                                   <SvgExternal size={14} />
                                 </Link>
                               )}
@@ -1212,12 +1112,10 @@ export default function JoinClient() {
             {!onboardingSession && quickCategories.length > 0 && (
               <div className={styles.quickBox}>
                 <div className={styles.quickHeader}>
-                  <span className={styles.quickTitle}>
-                    {lang === 'hi' ? 'त्वरित विकल्प' : 'Quick options'}
-                  </span>
+                  <span className={styles.quickTitle}>{t.quickTitle}</span>
 
                   {quickCategories.length > 1 && (
-                    <div className={styles.quickTabs} role="tablist" aria-label="Quick option categories">
+                    <div className={styles.quickTabs} role="tablist" aria-label={t.quickTitle}>
                       {quickCategories.map((cat) => (
                         <button
                           key={cat.id}
@@ -1244,16 +1142,10 @@ export default function JoinClient() {
                           key={tr.id}
                           type="button"
                           disabled={isSending}
-                          onClick={() =>
-                            handleQuickChipClick(
-                              lang === 'hi'
-                                ? `मैं ${tr.labelHi} का काम करता हूँ`
-                                : `I work as a ${tr.label}`
-                            )
-                          }
+                          onClick={() => handleQuickChipClick(t.tradeChipMsg(tr))}
                           className={styles.chip}
                         >
-                          {lang === 'hi' ? tr.labelHi : tr.label}
+                          {tr.labels[lang] || tr.label}
                         </button>
                       ))}
 
@@ -1263,18 +1155,10 @@ export default function JoinClient() {
                         onClick={() => setShowAllTrades((prev) => !prev)}
                         className={`${styles.chip} ${styles.chipMore}`}
                       >
-                        {showAllTrades
-                          ? lang === 'hi' ? 'कम दिखाएं' : 'Show fewer'
-                          : lang === 'hi'
-                          ? `+${hiddenTradeCount} और काम`
-                          : `+${hiddenTradeCount} more trades`}
+                        {showAllTrades ? t.showFewer : t.moreTrades(hiddenTradeCount)}
                       </button>
                     </div>
-                    <p className={styles.quickFootnote}>
-                      {lang === 'hi'
-                        ? 'कोई अन्य काम? नीचे लिखकर या बोलकर बताएं।'
-                        : 'Another trade? Speak or type any custom trade below.'}
-                    </p>
+                    <p className={styles.quickFootnote}>{t.customTradeFootnote}</p>
                   </>
                 )}
 
@@ -1285,13 +1169,7 @@ export default function JoinClient() {
                         key={loc}
                         type="button"
                         disabled={isSending}
-                        onClick={() =>
-                          handleQuickChipClick(
-                            lang === 'hi'
-                              ? `मैं ${loc} इलाके में काम करता हूँ`
-                              : `I work in ${loc}`
-                          )
-                        }
+                        onClick={() => handleQuickChipClick(t.localityChipMsg(loc))}
                         className={styles.chip}
                       >
                         <SvgMapPin size={13} />
@@ -1308,17 +1186,11 @@ export default function JoinClient() {
                         key={exp.val}
                         type="button"
                         disabled={isSending}
-                        onClick={() =>
-                          handleQuickChipClick(
-                            lang === 'hi'
-                              ? `मुझे ${exp.labelHi} का अनुभव है`
-                              : `I have ${exp.label} experience`
-                          )
-                        }
+                        onClick={() => handleQuickChipClick(t.expChipMsg(exp.val, exp.isPlus))}
                         className={styles.chip}
                       >
                         <SvgClock size={13} />
-                        <span>{lang === 'hi' ? exp.labelHi : exp.label}</span>
+                        <span>{t.expChipLabel(exp.val, exp.isPlus)}</span>
                       </button>
                     ))}
                   </div>
@@ -1342,14 +1214,12 @@ export default function JoinClient() {
                   <span />
                   <span />
                 </span>
-                <span>
-                  {lang === 'hi' ? 'सहायक जवाब तैयार कर रहा है...' : 'Assistant is replying...'}
-                </span>
+                <span>{t.thinking}</span>
               </div>
             )}
           </div>
 
-          {/* Docked Voice & Text Composer (contained inside chatPanel, never covers site Footer) */}
+          {/* Docked Voice & Text Composer */}
           <div className={styles.composer}>
             {speechError && (
               <div className={styles.errorBanner} role="alert">
@@ -1362,19 +1232,13 @@ export default function JoinClient() {
               <button
                 type="button"
                 onClick={toggleSpeechRecognition}
-                aria-label={
-                  isListening
-                    ? lang === 'hi' ? 'सुनना बंद करें' : 'Stop listening'
-                    : lang === 'hi' ? 'बोलना शुरू करें' : 'Start speaking'
-                }
+                aria-label={isListening ? t.stopAria : t.speakAria}
                 aria-pressed={isListening}
                 className={`${styles.micBtn} ${isListening ? styles.micBtnListening : ''}`}
               >
                 {isListening ? <SvgStop size={16} /> : <SvgMic size={18} />}
                 <span className={styles.micBtnLabel}>
-                  {isListening
-                    ? lang === 'hi' ? 'रोकें' : 'Stop'
-                    : lang === 'hi' ? 'बोलें' : 'Speak'}
+                  {isListening ? t.stop : t.speak}
                 </span>
                 {isListening && <span className={styles.micRing} aria-hidden="true" />}
               </button>
@@ -1387,9 +1251,7 @@ export default function JoinClient() {
                 className={styles.composerForm}
               >
                 <label htmlFor="join-chat-input" className={styles.srOnly}>
-                  {lang === 'hi'
-                    ? 'अपनी जानकारी लिखें'
-                    : 'Type your onboarding details'}
+                  {t.inputAria}
                 </label>
                 <input
                   id="join-chat-input"
@@ -1404,7 +1266,7 @@ export default function JoinClient() {
                 <button
                   type="submit"
                   disabled={!inputMessage.trim() || isSending}
-                  aria-label={lang === 'hi' ? 'संदेश भेजें' : 'Send message'}
+                  aria-label={t.sendAria}
                   className={styles.sendBtn}
                 >
                   <SvgSend size={17} />
@@ -1413,39 +1275,24 @@ export default function JoinClient() {
             </div>
 
             <div className={styles.composerMeta}>
-              <span>
-                {isListening
-                  ? lang === 'hi'
-                    ? 'माइक्रोफ़ोन चालू है • स्पष्ट बोलें'
-                    : 'Microphone active • Speak clearly'
-                  : lang === 'hi'
-                  ? 'बोलने के लिए माइक बटन दबाएं या लिखकर भेजें'
-                  : 'Press Speak for voice input or type below'}
-              </span>
-              <span>{lang === 'hi' ? 'वॉइस: hi-IN' : 'Voice: en-IN'}</span>
+              <span>{isListening ? t.helperListening : t.helperIdle}</span>
+              <span>{t.voiceLocaleLabel(langConfig.speechLocale)}</span>
             </div>
           </div>
         </div>
 
         {/* Secondary Column: Desktop Live Profile Inspector & Verification Rail */}
-        <aside
-          className={styles.inspectorColumn}
-          aria-label={lang === 'hi' ? 'प्रोफ़ाइल प्रगति' : 'Profile progress'}
-        >
+        <aside className={styles.inspectorColumn} aria-label={t.profileDetailsHeading}>
           {/* Card 1: Live 5-Field Draft Checklist */}
           <div className={styles.inspectorCard}>
             <div className={styles.inspectorHeader}>
-              <h2 className={styles.inspectorTitle}>
-                {lang === 'hi' ? 'आपकी जानकारी' : 'Profile details'}
-              </h2>
+              <h2 className={styles.inspectorTitle}>{t.profileDetailsHeading}</h2>
               <span
                 className={`${styles.progressCount} ${
                   completedCount === profileFields.length ? styles.progressCountDone : ''
                 }`}
               >
-                {lang === 'hi'
-                  ? `${completedCount} / ${profileFields.length} पूर्ण`
-                  : `${completedCount} of ${profileFields.length}`}
+                {t.progressCount(completedCount, profileFields.length)}
               </span>
             </div>
 
@@ -1455,7 +1302,7 @@ export default function JoinClient() {
               aria-valuenow={completedCount}
               aria-valuemin={0}
               aria-valuemax={profileFields.length}
-              aria-label={lang === 'hi' ? 'ऑनबोर्डिंग प्रगति' : 'Onboarding progress'}
+              aria-label={t.profileProgressAria}
             >
               <div
                 className={`${styles.progressFill} ${
@@ -1474,21 +1321,15 @@ export default function JoinClient() {
               <div className={styles.inspectorHeader}>
                 <h2 className={styles.inspectorTitle}>
                   {pollStatus === 'VERIFIED'
-                    ? lang === 'hi' ? 'सत्यापन पूर्ण' : 'Verification complete'
-                    : lang === 'hi' ? 'आधार अपलोड करें' : 'Upload Aadhaar'}
+                    ? t.inspectorVerifiedHeading
+                    : t.inspectorQrHeading}
                 </h2>
               </div>
 
               {pollStatus === 'VERIFIED' ? (
                 <div className={styles.verifiedBanner}>
-                  <h3 className={styles.verifiedHeading}>
-                    {lang === 'hi' ? 'प्रोफ़ाइल लाइव है' : 'Your profile is live'}
-                  </h3>
-                  <p className={styles.verifiedSub}>
-                    {lang === 'hi'
-                      ? 'अब ग्राहक सीधे 0% कमीशन पर कॉल कर सकते हैं।'
-                      : 'Customers can now call you directly at 0% commission.'}
-                  </p>
+                  <h3 className={styles.verifiedHeading}>{t.verifiedHeading}</h3>
+                  <p className={styles.verifiedSub}>{t.verifiedSubShort}</p>
                   {verifiedProfile?.profile_url && (
                     <Link
                       href={verifiedProfile.profile_url}
@@ -1496,7 +1337,7 @@ export default function JoinClient() {
                       rel="noopener noreferrer"
                       className={styles.verifiedCta}
                     >
-                      <span>{lang === 'hi' ? 'प्रोफ़ाइल देखें' : 'View profile'}</span>
+                      <span>{t.viewProfileShort}</span>
                       <SvgExternal size={14} />
                     </Link>
                   )}
@@ -1505,19 +1346,11 @@ export default function JoinClient() {
                 <>
                   {onboardingSession.qr_code_url ? (
                     <div className={styles.inspectorQrWrap}>
-                      <p className={styles.inspectorQrLabel}>
-                        {lang === 'hi'
-                          ? 'फ़ोन कैमरा से QR स्कैन करें'
-                          : 'Scan with your phone camera'}
-                      </p>
+                      <p className={styles.inspectorQrLabel}>{t.inspectorQrPrompt}</p>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={onboardingSession.qr_code_url}
-                        alt={
-                          lang === 'hi'
-                            ? 'दस्तावेज़ अपलोड करने के लिए QR कोड'
-                            : 'QR code to upload Aadhaar document'
-                        }
+                        alt={t.qrAlt}
                         className={styles.qrImage}
                       />
                     </div>
@@ -1530,9 +1363,7 @@ export default function JoinClient() {
                     className={styles.primaryUploadBtn}
                   >
                     <SvgUpload size={16} />
-                    <span>
-                      {lang === 'hi' ? 'आधार अपलोड खोलें' : 'Open Aadhaar upload'}
-                    </span>
+                    <span>{t.openAadhaarUpload}</span>
                   </Link>
 
                   <div
@@ -1556,11 +1387,7 @@ export default function JoinClient() {
                       className={styles.checkNowBtn}
                     >
                       <SvgRefresh size={13} />
-                      <span>
-                        {isCheckingStatus
-                          ? lang === 'hi' ? 'जाँच...' : 'Checking...'
-                          : lang === 'hi' ? 'चेक करें' : 'Check'}
-                      </span>
+                      <span>{isCheckingStatus ? t.checking : t.checkShort}</span>
                     </button>
                   </div>
 
@@ -1574,23 +1401,15 @@ export default function JoinClient() {
             </div>
           ) : (
             <div className={`${styles.inspectorCard} ${styles.inspectorCardAccent}`}>
-              <h2 className={styles.inspectorTitle}>
-                {lang === 'hi' ? 'प्रोफ़ाइल कैसे एक्टिव होती है' : 'How activation works'}
-              </h2>
+              <h2 className={styles.inspectorTitle}>{t.guideHeading}</h2>
               <ul className={styles.guideList}>
                 <li className={styles.guideItem}>
                   <span className={styles.guideIcon} aria-hidden="true">
                     <SvgMic size={14} />
                   </span>
                   <span>
-                    <strong>
-                      {lang === 'hi' ? '5 जानकारी साझा करें' : 'Share 5 details'}
-                    </strong>
-                    <span className={styles.guideCaption}>
-                      {lang === 'hi'
-                        ? 'नाम, काम, इलाका, मोबाइल और ईमेल बोलें या लिखें।'
-                        : 'Name, trade, locality, mobile, and email by voice or text.'}
-                    </span>
+                    <strong>{t.guideStep1Title}</strong>
+                    <span className={styles.guideCaption}>{t.guideStep1Desc}</span>
                   </span>
                 </li>
                 <li className={styles.guideItem}>
@@ -1598,14 +1417,8 @@ export default function JoinClient() {
                     <SvgUpload size={14} />
                   </span>
                   <span>
-                    <strong>
-                      {lang === 'hi' ? 'आधार फ़ोटो अपलोड करें' : 'Upload Aadhaar photo'}
-                    </strong>
-                    <span className={styles.guideCaption}>
-                      {lang === 'hi'
-                        ? 'तुरंत मिलने वाले 1-टैप लिंक या QR कोड से।'
-                        : 'Via the instant 1-tap link or QR code—no password needed.'}
-                    </span>
+                    <strong>{t.guideStep2Title}</strong>
+                    <span className={styles.guideCaption}>{t.guideStep2Desc}</span>
                   </span>
                 </li>
                 <li className={styles.guideItem}>
@@ -1613,14 +1426,8 @@ export default function JoinClient() {
                     <SvgShieldCheck size={14} />
                   </span>
                   <span>
-                    <strong>
-                      {lang === 'hi' ? 'सीधे कस्टमर कॉल पाएं' : 'Get direct customer calls'}
-                    </strong>
-                    <span className={styles.guideCaption}>
-                      {lang === 'hi'
-                        ? '0% कमीशन — कोई प्लेटफ़ॉर्म शुल्क नहीं।'
-                        : '0% commission with zero platform fees.'}
-                    </span>
+                    <strong>{t.guideStep3Title}</strong>
+                    <span className={styles.guideCaption}>{t.guideStep3Desc}</span>
                   </span>
                 </li>
               </ul>
