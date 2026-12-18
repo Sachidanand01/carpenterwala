@@ -3,7 +3,7 @@ import JoinClient from './JoinClient';
 export const metadata = {
   title: 'Join as a Verified Pro (0% Commission) | Carpenterwala AI Onboarding',
   description:
-    'Join Carpenterwala as a verified carpenter, painter, plumber, or electrician. Zero commission, direct customer phone calls, 2-minute voice AI registration.',
+    'Register on Carpenterwala across 14+ home service trades—carpentry, painting, plumbing, electrical, welding, AC repair, and more. 0% commission, direct customer calls, Hindi & English voice setup.',
   alternates: {
     canonical: 'https://carpenterwala.com/join'
   },
