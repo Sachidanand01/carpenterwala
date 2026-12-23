@@ -57,9 +57,17 @@ async function runTests() {
   // Test 1: Redirect URI Validation
   console.log('1. Redirect URI Validation:');
   assert(isValidRedirectUri('https://chatgpt.com/api/v1/auth/callback'), 'Validates ChatGPT redirect URI');
-  assert(isValidRedirectUri('https://claude.ai/oauth/callback'), 'Validates Claude redirect URI');
+  assert(isValidRedirectUri('https://claude.ai/oauth/callback'), 'Validates Claude.ai redirect URI');
+  assert(isValidRedirectUri('https://claude.com/api/mcp/auth_callback'), 'Validates Claude.com redirect URI');
+  assert(isValidRedirectUri('https://oauth-redirect.googleusercontent.com/r/carpenterwala-mcp'), 'Validates Google OAuth redirect URI');
+  assert(isValidRedirectUri('https://oauth-redirect-sandbox.googleusercontent.com/r/carpenterwala-mcp'), 'Validates Google OAuth sandbox redirect URI');
+  assert(isValidRedirectUri('https://antigravity.google/oauth-callback'), 'Validates Antigravity redirect URI');
   assert(isValidRedirectUri('http://localhost:3000/callback'), 'Validates localhost dev URI');
+  assert(isValidRedirectUri('http://[::1]:3000/callback'), 'Validates IPv6 loopback dev URI');
   assert(isValidRedirectUri('https://carpenterwala.com/oauth/callback'), 'Validates Carpenterwala URI');
+  assert(!isValidRedirectUri('https://evil.googleusercontent.com/callback'), 'Rejects arbitrary googleusercontent.com subdomain');
+  assert(!isValidRedirectUri('https://oauth-redirect.googleusercontent.com.evil.com/callback'), 'Rejects spoofed Google OAuth domain');
+  assert(!isValidRedirectUri('http://oauth-redirect.googleusercontent.com/r/test'), 'Rejects non-HTTPS Google OAuth redirect URI');
   assert(!isValidRedirectUri('https://malicious-site.com/callback'), 'Rejects unauthorized redirect URI');
 
   // Test 2: PKCE Verification (RFC 7636 S256 & plain)

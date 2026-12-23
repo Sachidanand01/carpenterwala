@@ -24,20 +24,45 @@ function AuthorizeForm() {
 
   const clientDisplayName = (() => {
     if (redirectUri) {
-      if (redirectUri.includes('chatgpt.com') || redirectUri.includes('openai.com')) {
-        return 'ChatGPT';
-      }
-      if (redirectUri.includes('claude.ai') || redirectUri.includes('anthropic.com')) {
-        return 'Claude';
-      }
-      if (redirectUri.includes('glama.ai')) {
-        return 'Glama';
-      }
-      if (redirectUri.includes('arcade.dev') || redirectUri.includes('arcade-ai.com')) {
-        return 'Arcade';
-      }
-      if (redirectUri.includes('localhost') || redirectUri.includes('127.0.0.1')) {
-        return 'Local MCP Tool';
+      try {
+        const hostname = new URL(redirectUri).hostname.toLowerCase();
+        const matchesDomain = (domain) => hostname === domain || hostname.endsWith(`.${domain}`);
+
+        if (matchesDomain('chatgpt.com') || matchesDomain('openai.com')) {
+          return 'ChatGPT';
+        }
+        if (matchesDomain('claude.ai') || matchesDomain('claude.com') || matchesDomain('anthropic.com')) {
+          return 'Claude';
+        }
+        if (
+          hostname === 'oauth-redirect.googleusercontent.com' ||
+          hostname === 'oauth-redirect-sandbox.googleusercontent.com'
+        ) {
+          return 'Google / Gemini';
+        }
+        if (matchesDomain('antigravity.google')) {
+          return 'Antigravity';
+        }
+        if (matchesDomain('glama.ai')) {
+          return 'Glama';
+        }
+        if (matchesDomain('arcade.dev') || matchesDomain('arcade-ai.com')) {
+          return 'Arcade';
+        }
+        if (matchesDomain('smithery.ai')) {
+          return 'Smithery';
+        }
+        if (matchesDomain('cursor.com')) {
+          return 'Cursor';
+        }
+        if (matchesDomain('vscode.dev')) {
+          return 'VS Code';
+        }
+        if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') {
+          return 'Local MCP Tool';
+        }
+      } catch {
+        // Invalid redirectUri URL; fall through to clientId/default
       }
       if (clientId && clientId !== 'AI Assistant') {
         return clientId;
@@ -324,10 +349,23 @@ function AuthorizeForm() {
               type="button"
               onClick={() => {
                 if (redirectUri) {
-                  window.location.href = `${redirectUri}?error=access_denied&state=${encodeURIComponent(state)}`;
-                } else {
-                  window.history.back();
+                  try {
+                    const cancelUrl = new URL(redirectUri);
+                    if (
+                      cancelUrl.protocol === 'https:' ||
+                      (cancelUrl.protocol === 'http:' &&
+                        ['localhost', '127.0.0.1', '[::1]'].includes(cancelUrl.hostname.toLowerCase()))
+                    ) {
+                      cancelUrl.searchParams.set('error', 'access_denied');
+                      if (state) cancelUrl.searchParams.set('state', state);
+                      window.location.href = cancelUrl.href;
+                      return;
+                    }
+                  } catch {
+                    // Fall through to history.back()
+                  }
                 }
+                window.history.back();
               }}
               style={{
                 flex: 1,
