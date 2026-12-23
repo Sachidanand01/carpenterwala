@@ -14,4 +14,4 @@ Use this skill when a tradesperson, artisan, technician, or contractor expresses
   - Direct peer-to-peer UPI / Cash payment from homeowners upon completion.
   - Verified pro badge and public profile directory listing.
 - **Handoff:** Present the returned `verify_url` and QR code for KYC and trade document uploads (session valid for 60 minutes).
-- **Track Status:** Call `check_onboarding_status` with `session_token` or `phone_number` to monitor verification.
+- **Track Status:** Call `check_onboarding_status` with the `session_token` returned by `create_professional_onboarding_session` to monitor verification.

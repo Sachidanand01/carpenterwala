@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server.js';
 import crypto from 'crypto';
-import { MCP_TOOLS } from '../../../lib/mcp/tool-definitions.js';
+import { MCP_TOOLS, PUBLIC_TOOL_NAMES } from '../../../lib/mcp/tool-definitions.js';
 import { executeTool } from '../../../lib/mcp/tool-handlers.js';
 import { MCP_RESOURCES, readResource, MCP_PROMPTS, getPrompt } from '../../../lib/mcp/resources-and-prompts.js';
 import { checkWindowRateLimit, getClientIp, buildRateLimitHeaders } from '../../../lib/rate-limiter.js';
@@ -112,10 +112,16 @@ export function getToolsForContext() {
 /**
  * Builds role-aware MCP server instructions returned during `initialize`.
  */
+const PUBLIC_TOOLS_NOTE = `Public tools never require sign-in and must be called directly without asking the user to connect or log in: ${PUBLIC_TOOL_NAMES.join(', ')}. Only request account connection when the user asks for something that needs a Customer or Pro tool.`;
+
 function buildInitializeInstructions(auth) {
+  return `${buildRoleInstructions(auth)} ${PUBLIC_TOOLS_NOTE}`;
+}
+
+function buildRoleInstructions(auth) {
   const role = auth?.role;
   if (role === 'customer') {
-    return 'Authenticated session role: CUSTOMER. Use customer tools (get_my_bookings, book_service_job, cancel_service_booking, reschedule_service_booking, get_professional_contact_channel, submit_pro_review, get_my_warranties, register_warranty, update_warranty, delete_warranty, ocr_warranty_document) and public tools. Never call Pro Portal tools (get_my_assigned_jobs, update_job_status, get_my_pro_dashboard, set_my_availability).';
+    return 'Authenticated session role: CUSTOMER. Use customer tools (get_my_bookings, book_service_job, request_service_callback, cancel_service_booking, reschedule_service_booking, get_professional_contact_channel, submit_pro_review, get_my_warranties, register_warranty, update_warranty, delete_warranty, ocr_warranty_document) and public tools. Never call Pro Portal tools (get_my_assigned_jobs, update_job_status, get_my_pro_dashboard, set_my_availability).';
   }
   if (role === 'pro') {
     return 'Authenticated session role: SERVICE PROFESSIONAL (PRO). Use Pro Portal tools (get_my_assigned_jobs, update_job_status, get_my_pro_dashboard, set_my_availability) and public tools. Never call Customer Portal tools (get_my_bookings, book_service_job, get_my_warranties, register_warranty, etc.).';
@@ -123,7 +129,7 @@ function buildInitializeInstructions(auth) {
   if (role === 'both') {
     return 'Authenticated session role: BOTH (Customer and Service Professional). Use Customer tools (e.g. get_my_bookings, get_my_warranties) when the user asks about personal home repairs or appliances, and Pro Portal tools (e.g. get_my_assigned_jobs, get_my_pro_dashboard) when they ask about assigned customer leads or technician availability.';
   }
-  return 'Public tools require no authentication. Customer tools (get_my_bookings, get_my_warranties, etc.) are strictly for Homeowners/Customers, while Pro Portal tools (get_my_assigned_jobs, update_job_status, get_my_pro_dashboard, set_my_availability) are strictly for Service Professionals.';
+  return 'No account is connected. Customer tools (get_my_bookings, get_my_warranties, etc.) require a Customer sign-in, and Pro Portal tools (get_my_assigned_jobs, update_job_status, get_my_pro_dashboard, set_my_availability) require a Service Professional sign-in.';
 }
 
 function buildToolAuthResult(result, scope, requestOrigin, isOpenAi) {

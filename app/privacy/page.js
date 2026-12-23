@@ -30,7 +30,7 @@ export default function PrivacyPolicy() {
         <section id="introduction" style={{ marginBottom: "3rem" }}>
           <h2 style={{ fontSize: "1.75rem", marginBottom: "1rem", color: "var(--primary)" }}>1. Introduction &amp; Scope</h2>
           <p style={{ marginBottom: "1rem" }}>
-            Welcome to <strong>Carpenterwala Marketplace</strong> (&ldquo;Carpenterwala&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;). We operate <strong>https://carpenterwala.com</strong> and our Remote Model Context Protocol (MCP) server at <strong>https://carpenterwala.com/api/mcp</strong> (collectively, the &ldquo;Service&rdquo;).
+            Welcome to <strong>Carpenterwala Marketplace</strong> (&ldquo;Carpenterwala&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;), owned and operated by <strong>Sachidanand Singh</strong>. We operate <strong>https://carpenterwala.com</strong> and our Remote Model Context Protocol (MCP) server at <strong>https://carpenterwala.com/api/mcp</strong> (collectively, the &ldquo;Service&rdquo;).
           </p>
           <p style={{ marginBottom: "1rem" }}>
             This Privacy Policy explains what data we collect, how we process and safeguard it, which third-party sub-processors handle it, how data flows when you connect Carpenterwala to third-party AI assistants (such as OpenAI ChatGPT, Anthropic Claude, or Glama), and how you can access, export, revoke, or delete your information.
@@ -63,7 +63,7 @@ export default function PrivacyPolicy() {
           </p>
           <ul style={{ paddingLeft: "1.5rem", display: "flex", flexDirection: "column", gap: "0.75rem" }}>
             <li>
-              <strong>Public (Unauthenticated) Tools:</strong> Queries for verified Bangalore professionals, standard labor rate cards, painting/utility cost calculators, payment guidelines, guest callback leads, and pro onboarding status do not require OAuth sign-in. Only the parameters you provide in the prompt (for example, trade, locality, or guest callback contact details) are transmitted to Carpenterwala.
+              <strong>Public (Unauthenticated) Tools:</strong> Queries for verified Bangalore professionals, standard labor rate cards, painting/utility cost calculators, payment guidelines, and pro onboarding initiation/status checks (via secret session token) do not require OAuth sign-in. Only the parameters you provide in the prompt (for example, trade, locality, or technician onboarding details) are transmitted to Carpenterwala.
             </li>
             <li>
               <strong>Authenticated OAuth 2.1 + PKCE Tools:</strong> Accessing your personal bookings, digital warranty locker, reviews, or technician lead inbox requires explicit sign-in via our OAuth 2.1 Authorization Code + PKCE (S256) consent screen at <code>/oauth/authorize</code> using a 6-digit Email OTP (or registered Indian mobile identifier). Authorization codes expire after <strong>10 minutes</strong>, and encrypted Bearer access tokens are scoped strictly to your role (<code>customer</code> or <code>pro</code>) and expire automatically after <strong>30 days</strong>.
@@ -181,6 +181,7 @@ export default function PrivacyPolicy() {
             If you have questions about this Privacy Policy, our AI / MCP plugin data practices, or wish to exercise your data access or deletion rights, please contact our Privacy &amp; Grievance Team:
           </p>
           <ul style={{ listStyle: "none", paddingLeft: 0, display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+            <li><strong>Operator &amp; Grievance Officer:</strong> Sachidanand Singh (Carpenterwala)</li>
             <li><strong>Email:</strong> <a href="mailto:contact@carpenterwala.com" style={{ color: "var(--primary)", fontWeight: 600 }}>contact@carpenterwala.com</a></li>
             <li><strong>Website:</strong> <Link href="/contact" style={{ color: "var(--primary)", fontWeight: 600 }}>https://carpenterwala.com/contact</Link></li>
             <li><strong>Terms of Service:</strong> <Link href="/terms" style={{ color: "var(--primary)", fontWeight: 600 }}>https://carpenterwala.com/terms</Link></li>

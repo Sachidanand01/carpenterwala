@@ -102,7 +102,7 @@ export default function Footer() {
           gap: "1rem"
         }}>
           <p style={{ opacity: 0.5, fontSize: "0.85rem" }}>
-            © {new Date().getFullYear()} Carpenterwala Marketplace. All rights reserved.
+            © {new Date().getFullYear()} Carpenterwala (Operated by Sachidanand Singh). All rights reserved.
           </p>
           <div className="flex gap-4" style={{ flexWrap: "wrap" }}>
             <Link href="/sitemap" style={{ opacity: 0.5, fontSize: "0.85rem" }}>Sitemap</Link>

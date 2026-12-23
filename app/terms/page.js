@@ -14,7 +14,7 @@ const sections = [
     id: "intro",
     title: "1. Introduction & Acceptance",
     content:
-      "Welcome to Carpenterwala Marketplace (\"Carpenterwala\", \"we\", \"us\", or \"our\"). These Terms and Conditions govern your access to and use of https://carpenterwala.com, our Customer and Service Professional portals, our Digital Warranty Locker, and our Remote Model Context Protocol (MCP) server and AI Assistant Connectors (including ChatGPT, Claude, Glama, and MCP-compatible clients). By using the platform or connecting an AI assistant to Carpenterwala, you agree to be bound by these Terms."
+      "Welcome to Carpenterwala Marketplace (\"Carpenterwala\", \"we\", \"us\", or \"our\"), owned and operated by Sachidanand Singh. These Terms and Conditions govern your access to and use of https://carpenterwala.com, our Customer and Service Professional portals, our Digital Warranty Locker, and our Remote Model Context Protocol (MCP) server and AI Assistant Connectors (including ChatGPT, Claude, Glama, and MCP-compatible clients). By using the platform or connecting an AI assistant to Carpenterwala, you agree to be bound by these Terms."
   },
   {
     id: "services",
@@ -68,7 +68,7 @@ const sections = [
     id: "governing-law",
     title: "10. Governing Law & Contact",
     content:
-      "These Terms and Conditions are governed by and construed in accordance with the laws of India. Any disputes arising out of or relating to these Terms or the platform shall be subject to the exclusive jurisdiction of the competent courts in Bangalore, Karnataka, India. For legal or support inquiries, contact us at contact@carpenterwala.com."
+      "These Terms and Conditions are governed by and construed in accordance with the laws of India. Any disputes arising out of or relating to these Terms or the platform shall be subject to the exclusive jurisdiction of the competent courts in Bangalore, Karnataka, India. Carpenterwala is independently owned and operated by Sachidanand Singh. For legal or support inquiries, contact us at contact@carpenterwala.com."
   }
 ];
 

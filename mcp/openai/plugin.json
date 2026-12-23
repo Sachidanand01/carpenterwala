@@ -4,7 +4,7 @@
   "version": "1.1.0",
   "description": "Pan-India 0% commission home services and digital warranty locker for carpentry, painting, plumbing, and electrical repairs.",
   "author": {
-    "name": "Carpenterwala",
+    "name": "Sachidanand Singh",
     "email": "contact@carpenterwala.com",
     "url": "https://carpenterwala.com"
   },
@@ -20,7 +20,7 @@
         "displayName": "Carpenterwala",
         "shortDescription": "Home services and estimates",
         "longDescription": "Find verified home-service professionals in Pan India, get labor rates and painting estimates, manage bookings and warranties, and track assigned jobs as a service professional.",
-        "developerName": "Carpenterwala",
+        "developerName": "Sachidanand Singh",
         "category": "Business & Operations",
         "capabilities": [
           "Interactive"

@@ -59,7 +59,7 @@ export default function AboutPage() {
                 We saw an opportunity not just to build a booking platform, but to empower local skilled professionals with the tools they need to succeed in a digital world. We focused on Bangalore—a city that values both tradition and innovation—to create a model that puts trust and transparency first.
               </p>
               <p style={{ marginBottom: 0 }}>
-                Today, Carpenterwala is more than just a website. It's a growing ecosystem of verified carpenters, painters, plumbers, and electricians who take pride in their craft and provide exceptional service to thousands of homes across the city.
+                Founded and independently operated by <strong>Sachidanand Singh</strong>, Carpenterwala today is more than just a website. It&apos;s a growing ecosystem of verified carpenters, painters, plumbers, and electricians who take pride in their craft and provide exceptional service to thousands of homes across India.
               </p>
             </div>
           </div>

@@ -187,7 +187,7 @@ async function run() {
         locality: 'Andheri West',
         pincode: '400053',
         experience_years: 5,
-        lookupMode: 'phone'
+        lookupMode: 'token'
       },
       {
         full_name: 'Mahesh E2E Test',
@@ -333,16 +333,11 @@ async function run() {
       }
       console.log(`  3. POST /api/onboarding/complete OK -> pro_code=${completeJson.profile.pro_code}, status=VERIFIED`);
 
-      // 4. Call check_onboarding_status via /api/mcp and assert status transitions to VERIFIED
-      const statusLookupArgs =
-        pro.lookupMode === 'phone'
-          ? { phone_number: pro.phone_number }
-          : { session_token: startRes.session_token };
-
+      // 4. Call check_onboarding_status via /api/mcp using session_token (bare phone_number lookup is disabled)
       const { data: checkRes } = await callMcpTool(
         baseUrl,
         'check_onboarding_status',
-        statusLookupArgs,
+        { session_token: startRes.session_token },
         rpcId++
       );
 

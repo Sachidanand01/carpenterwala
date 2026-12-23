@@ -22,20 +22,6 @@ export async function GET(request) {
 
   const paths = {};
 
-  const CUSTOMER_TOOLS = new Set([
-    'get_my_warranties',
-    'get_my_bookings',
-    'book_service_job',
-    'get_warranty_upload_ticket',
-    'register_warranty',
-    'update_warranty',
-    'delete_warranty',
-    'cancel_service_booking',
-    'reschedule_service_booking',
-    'get_professional_contact_channel',
-    'submit_pro_review'
-  ]);
-  const PRO_TOOLS = new Set(['get_my_assigned_jobs', 'update_job_status', 'get_my_pro_dashboard', 'set_my_availability']);
 
   for (const tool of MCP_TOOLS) {
     const isGetFriendly = [
@@ -51,12 +37,9 @@ export async function GET(request) {
       'get_professional_contact_channel'
     ].includes(tool.name);
 
-    let securityRequirement = [];
-    if (CUSTOMER_TOOLS.has(tool.name)) {
-      securityRequirement = [{ oauth2: ['customer'] }];
-    } else if (PRO_TOOLS.has(tool.name)) {
-      securityRequirement = [{ oauth2: ['pro'] }];
-    }
+    // Derived from the tool registry so public tools are always anonymous (`security: []`)
+    // and Customer / Pro tools always require their OAuth scope.
+    const securityRequirement = tool.requiresAuth ? [{ oauth2: [tool.authScope] }] : [];
 
     const postOp = {
       summary: tool.title,
@@ -98,9 +81,7 @@ export async function GET(request) {
       }
     };
 
-    if (securityRequirement.length > 0) {
-      postOp.security = securityRequirement;
-    }
+    postOp.security = securityRequirement;
 
     paths[`/api/mcp/tools/${tool.name}`] = {
       post: postOp
@@ -142,9 +123,7 @@ export async function GET(request) {
         }
       };
 
-      if (securityRequirement.length > 0) {
-        getOp.security = securityRequirement;
-      }
+      getOp.security = securityRequirement;
 
       paths[`/api/mcp/tools/${tool.name}`].get = getOp;
     }

@@ -152,6 +152,18 @@ async function runTests() {
     assert(toolNames.includes(name), `Registry includes tool "${name}"`);
   }
 
+  // Test 5b: Per-tool auth declarations (OpenAI Apps SDK mixed auth)
+  console.log('\n5b. Per-Tool Security Schemes:');
+  for (const name of ['search_verified_pros', 'calculate_service_estimate', 'get_service_rate_card', 'check_onboarding_status', 'start_carpenterwala_onboarding']) {
+    const tool = MCP_TOOLS.find(t => t.name === name);
+    assert(tool?.securitySchemes?.[0]?.type === 'noauth', `${name} declares top-level noauth`);
+    assert(tool?._meta?.securitySchemes?.[0]?.type === 'noauth', `${name} mirrors noauth in _meta`);
+  }
+  for (const [name, scope] of [['request_service_callback', 'customer'], ['get_my_warranties', 'customer'], ['book_service_job', 'customer'], ['get_my_assigned_jobs', 'pro']]) {
+    const scheme = MCP_TOOLS.find(t => t.name === name)?.securitySchemes?.[0];
+    assert(scheme?.type === 'oauth2' && scheme.scopes?.includes(scope), `${name} declares oauth2 (${scope})`);
+  }
+
   // Test 6: Public Tools Execute Without Auth
   console.log('\n6. Public Tools Execution (No Auth Required):');
   const rateCardRes = await executeTool('get_service_rate_card', { serviceCategory: 'carpentry' }, { ip: '127.0.0.1' });
@@ -164,8 +176,28 @@ async function runTests() {
   }, { ip: '127.0.0.1' });
   assert(Boolean(estimateRes.calculator), 'calculate_service_estimate succeeds without auth');
 
+  const searchRes = await executeTool('search_verified_pros', { trade: 'carpentry', limit: 3 }, { ip: '127.0.0.1', auth: null });
+  assert(Array.isArray(searchRes.professionals), 'search_verified_pros succeeds without auth');
+
+  let phoneOnlyRejected = false;
+  try {
+    await executeTool('check_onboarding_status', { phone_number: '9876543210' }, { ip: '127.0.0.1', auth: null });
+  } catch (err) {
+    phoneOnlyRejected = /session_token/i.test(err.message);
+  }
+  assert(phoneOnlyRejected, 'check_onboarding_status rejects bare phone_number lookup without session_token');
+
   // Test 7: Customer Tools Auth Gating
   console.log('\n7. Customer Tools Auth Gating:');
+  const unauthCallback = await executeTool('request_service_callback', {
+    customerName: 'Guest User',
+    customerPhone: '9876543210',
+    trade: 'carpentry',
+    locality: 'Indiranagar',
+    description: 'Door hinge repair'
+  }, { ip: '127.0.0.1', auth: null });
+  assert(unauthCallback.success === false, 'request_service_callback fails without auth');
+  assert(unauthCallback.error === 'AUTH_REQUIRED', 'request_service_callback returns AUTH_REQUIRED');
   const unauthWarranties = await executeTool('get_my_warranties', {}, { ip: '127.0.0.1', auth: null });
   assert(unauthWarranties.success === false, 'get_my_warranties fails without auth');
   assert(unauthWarranties.error === 'AUTH_REQUIRED', 'get_my_warranties returns AUTH_REQUIRED');

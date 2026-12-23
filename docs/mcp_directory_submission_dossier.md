@@ -99,7 +99,7 @@ Every tool in Carpenterwala's MCP implementation is configured with:
 
 ---
 
-### A. Public Marketplace & Onboarding Tools (7 Tools — No Auth Required)
+### A. Public Marketplace & Onboarding Tools (6 Tools — No Auth Required)
 
 #### Tool 1: `start_carpenterwala_onboarding`
 - **Annotations:** `{ title: "Start Carpenterwala Pro Onboarding (Pan-India 0% Commission)", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }`
@@ -108,8 +108,8 @@ Every tool in Carpenterwala's MCP implementation is configured with:
 
 #### Tool 2: `check_onboarding_status`
 - **Annotations:** `{ title: "Check Carpenterwala Pro Onboarding Status", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
-- **Description:** `[Public - No Auth Required] Read-only query that checks the real-time verification status of a pending technician onboarding session by session_token or 10-digit Indian phone_number. Returns session state (PENDING_UPLOAD, VERIFIED, or EXPIRED), technician details, trade verification badge, and next instructions. Does not mutate database records or send outbound messages. Returns SESSION_NOT_FOUND if the token or phone number does not match an active session. WHEN TO USE: Use to poll or check verification progress after calling start_carpenterwala_onboarding. WHEN NOT TO USE: Do not use to register a new technician (use start_carpenterwala_onboarding), browse active verified pros (use search_verified_pros), or manage live pro jobs (use get_my_assigned_jobs). PREREQUISITES: Requires a session_token returned by start_carpenterwala_onboarding or the technician's registered phone_number.`
-- **Inputs:** `session_token` *(optional)*, `phone_number` *(optional)*.
+- **Description:** `[Public - No Auth Required] Read-only query that checks the real-time verification status of a pending technician onboarding session strictly by its secret session_token. Returns session state (PENDING_UPLOAD, VERIFIED, or EXPIRED), technician details, trade verification badge, and next instructions. Does not mutate database records or send outbound messages. Bare phone_number lookup is disabled for privacy. Returns NOT_FOUND if the token does not match an active session. WHEN TO USE: Use to poll or check verification progress after calling start_carpenterwala_onboarding. WHEN NOT TO USE: Do not use to register a new technician (use start_carpenterwala_onboarding), browse active verified pros (use search_verified_pros), or manage live pro jobs (use get_my_assigned_jobs). PREREQUISITES: Requires the session_token returned by start_carpenterwala_onboarding.`
+- **Inputs:** `session_token` *(required)*.
 
 #### Tool 3: `search_verified_pros`
 - **Annotations:** `{ title: "Search Verified Professionals in Bangalore", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
@@ -128,19 +128,19 @@ Every tool in Carpenterwala's MCP implementation is configured with:
   - `calculatorType`: `paint_cost`, `water_wastage`, `electricity_bill`.
   - `params`: JSON object with inputs (e.g. `{ flatType: "2bhk", carpetAreaSqFt: 1200, paintQuality: "premium" }`).
 
-#### Tool 6: `request_service_callback`
-- **Annotations:** `{ title: "Request Verified Service Callback / Lead", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }`
-- **Description:** `[Public - No Auth Required] Creates an unauthenticated service callback request (lead) for a Bangalore homeowner needing home repairs. Statically records customer name, phone number, trade, locality, and issue description, assigning a unique leadId and dispatching an inquiry to local verified professionals with a target callback response within 60-90 minutes. Enforces phone number format validation (10-digit Indian mobile) and rate-limits rapid submissions. Does not require OAuth login. WHEN TO USE: Use when an unauthenticated guest user or homeowner wants a professional to call them back about a repair job without creating or logging into an account. WHEN NOT TO USE: Do not use if the user is already logged in with customer OAuth (use book_service_job for instant one-click booking and booking tracking), to check labor rates (use get_service_rate_card), or for pro onboarding (use start_carpenterwala_onboarding). NEXT STEPS: Return the lead confirmation and leadId to the customer; inform them that a verified technician will call their phone within 60-90 minutes.`
-- **Inputs:** `customerName` *(required)*, `customerPhone` *(required)*, `trade` *(required)*, `locality` *(required)*, `description` *(required)*.
-
-#### Tool 7: `get_payment_and_invoice_policy`
+#### Tool 6: `get_payment_and_invoice_policy`
 - **Annotations:** `{ title: "Get Payment, Billing & Invoice Guidelines (0% Commission)", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
 - **Description:** `[Public - No Auth Required] Read-only informational query that details Carpenterwala's zero-commission payment architecture, direct peer-to-peer settlement policy, and customer protection guidelines. Explains that customers pay professionals directly via cash, UPI (Google Pay, PhonePe, Paytm), or bank transfer (NEFT/IMPS) upon job inspection and satisfaction, that Carpenterwala never holds customer escrow or deducts technician commissions, and clarifies why platform corporate labor tax invoices are not issued for peer-to-peer trade labor. Accepts optional bookingId or trade to contextualize pricing benchmarks. Has no side effects. WHEN TO USE: Use when a homeowner asks how to pay, whether online prepayments or credit cards are accepted, how technician fees are settled, or why a GST invoice is not provided by the platform. WHEN NOT TO USE: Do not use to check standard labor rates (use get_service_rate_card) or to view booking records (use get_my_bookings).`
 - **Inputs:** `bookingId` *(optional)*, `trade` *(optional)*.
 
 ---
 
-### B. Authenticated Customer Tools (12 Tools — Scope: `customer`)
+### B. Authenticated Customer Tools (13 Tools — Scope: `customer`)
+
+#### Tool 7: `request_service_callback`
+- **Annotations:** `{ title: "Request Verified Service Callback / Lead (Customer)", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }`
+- **Description:** `[Requires Customer OAuth Authentication] Creates a verified service callback request (lead) for an authenticated Bangalore homeowner needing home repairs, matching the Carpenterwala website OTP-verified lead flow. Records customer name, phone number, authenticated account email, trade, locality, and issue description, assigning a unique leadId and dispatching an inquiry to local verified professionals with a target callback response within 60-90 minutes. Enforces phone number format validation (10-digit Indian mobile) and rate-limits rapid submissions. WHEN TO USE: Use when an authenticated customer wants a verified professional to call them back with a quote or consultation before confirming a full booking. WHEN NOT TO USE: Do not use for instant direct dispatch bookings (use book_service_job), to check labor rates (use get_service_rate_card), or for pro onboarding (use start_carpenterwala_onboarding). PREREQUISITES: Requires an active Customer OAuth session.`
+- **Inputs:** `customerName` *(required)*, `customerPhone` *(required)*, `trade` *(required)*, `locality` *(required)*, `description` *(required)*.
 
 #### Tool 8: `get_my_warranties`
 - **Annotations:** `{ title: "Get My Appliance Warranties & Repair Bills (Customer)", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }`
@@ -288,7 +288,7 @@ carpenterwala-openai-plugin.zip
   "description": "Pan-India 0% commission home services and digital warranty locker for carpentry, painting, plumbing, and electrical repairs.",
   "author": {
     "name": "Sachidanand Singh",
-    "email": "support@carpenterwala.com",
+    "email": "contact@carpenterwala.com",
     "url": "https://carpenterwala.com"
   },
   "homepage": "https://carpenterwala.com",
@@ -303,7 +303,7 @@ carpenterwala-openai-plugin.zip
         "displayName": "Carpenterwala",
         "shortDescription": "Home repairs & rate cards",
         "longDescription": "Verified Bangalore home repair labor rate cards, background-checked carpenters, painters, plumbers, and electricians with 0% platform commission, plus digital warranty locker.",
-        "developerName": "Carpenterwala",
+        "developerName": "Sachidanand Singh",
         "category": "Home & Lifestyle",
         "capabilities": ["Interactive"],
         "defaultPrompt": "Find verified carpenters near me or check standard Bangalore carpentry labor rates"

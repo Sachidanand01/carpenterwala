@@ -20,6 +20,10 @@ const contactJsonLd = {
   "mainEntity": {
     "@type": "LocalBusiness",
     "name": "Carpenterwala",
+    "founder": {
+      "@type": "Person",
+      "name": "Sachidanand Singh"
+    },
     "telephone": "+91-809-555-1001",
     "email": "contact@carpenterwala.com",
     "address": {
@@ -135,7 +139,7 @@ export default function ContactUs() {
             <div className="flex flex-col gap-6" style={{ marginBottom: "1.5rem" }}>
               <div className="glass" style={{ padding: "1.5rem" }}>
                 <h3 style={{ color: "var(--primary)", marginBottom: "0.25rem", fontSize: "1.1rem" }}>Bangalore Operations Hub</h3>
-                <p style={{ opacity: 0.7, fontSize: "0.9rem", marginBottom: "0.4rem" }}>Thanisandra, Bangalore, Karnataka, India.</p>
+                <p style={{ opacity: 0.7, fontSize: "0.9rem", marginBottom: "0.4rem" }}>Operated by Sachidanand Singh · Thanisandra, Bangalore, Karnataka, India.</p>
                 <p style={{ fontSize: "0.85rem", color: "var(--accent)", fontWeight: 600, marginBottom: "0.6rem" }}>
                   📍 Doorstep service across Bangalore — no walk-in visits.
                 </p>

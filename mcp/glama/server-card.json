@@ -65,7 +65,7 @@
     },
     {
       "name": "request_service_callback",
-      "title": "Request Verified Service Callback / Lead"
+      "title": "Request Verified Service Callback / Lead (Customer Auth)"
     },
     {
       "name": "get_my_warranties",

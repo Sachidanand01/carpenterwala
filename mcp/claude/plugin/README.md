@@ -23,7 +23,7 @@ These tools change data or reach other people. Claude should confirm with you be
 | Tool | Who | What it does, in plain words |
 |---|---|---|
 | `create_professional_onboarding_session` | Anyone | **Creates** a pending sign-up for a technician (name, phone, email, trade, city) and returns a private upload link valid for 60 minutes. It does not send SMS or email and does not publish a profile yet. |
-| `request_service_callback` | Anyone | **Sends** your name, phone number, area and problem description to Carpenterwala as a service request, so a verified professional can phone you back. |
+| `request_service_callback` | Signed-in customer | **Sends** your name, phone number, area and problem description to Carpenterwala as a verified callback request, so a verified professional can phone you back. |
 | `book_service_job` | Signed-in customer | **Sends** a booking with your name, phone, area and job details to verified professionals in that trade, who may call you. |
 | `mark_booking_cancelled` | Signed-in customer | **Cancels** one of your bookings (marks it cancelled; the history is kept). Cannot be undone from Claude. |
 | `request_booking_reschedule` | Signed-in customer | **Changes** the requested date or time of one of your bookings. |
@@ -43,7 +43,7 @@ These tools only look up information and change nothing.
 
 | Tool | Who | What it does |
 |---|---|---|
-| `check_onboarding_status` | Anyone | Shows the progress of a technician sign-up. |
+| `check_onboarding_status` | Anyone | Shows the progress of a technician sign-up using its `session_token`. |
 | `search_verified_pros` | Anyone | Lists verified professionals by trade and area. |
 | `get_service_rate_card` | Anyone | Shows standard labor prices. |
 | `calculate_service_estimate` | Anyone | Calculates paint, water-leak or electricity estimates. |
